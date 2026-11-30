@@ -312,5 +312,76 @@ class TestAnaliseOperacional(unittest.TestCase):
         self.assertGreater(plano["balanco"]["saldo_kw"], 0)
 
 
+class TestModeloMatematico(unittest.TestCase):
+    """M4: perda dividida entre duas rotas, derivadas e gradiente descendente."""
+
+    def setUp(self):
+        self.colonia = sigic.criar_colonia()
+        self.habitacao = sigic.otimizar_divisao(self.colonia, "ENERGIA", "HABITACAO", 25)
+
+    def test_rotas_alternativas_nao_tem_cabo_em_comum(self):
+        rota1, rota2 = sigic.rotas_alternativas(self.colonia, "ENERGIA", "HABITACAO")
+        self.assertEqual(rota1, ["ENERGIA", "HABITACAO"])
+        self.assertEqual(rota2, ["ENERGIA", "CONTROLE", "HABITACAO"])
+
+    def test_medico_nao_tem_rota_alternativa(self):
+        resultado = sigic.otimizar_divisao(self.colonia, "ENERGIA", "MEDICO", 12)
+        self.assertFalse(resultado["possivel"])
+
+    def test_coeficientes_conferidos_a_mao(self):
+        self.assertAlmostEqual(self.habitacao["k1"], 0.012 / 25)            # 1,2 %
+        self.assertAlmostEqual(self.habitacao["k2"], (0.008 + 0.007) / 25)  # 0,8 % + 0,7 %
+
+    def test_ponto_critico_pela_formula(self):
+        self.assertAlmostEqual(self.habitacao["x_analitico"], 0.015 / 0.027)  # 5/9 = 0,5556
+
+    def test_derivada_zera_no_otimo(self):
+        self.assertAlmostEqual(self.habitacao["derivada_no_otimo"], 0, places=6)
+
+    def test_segunda_derivada_positiva_confirma_minimo(self):
+        self.assertGreater(self.habitacao["segunda_derivada"], 0)
+        self.assertAlmostEqual(self.habitacao["segunda_derivada"],
+                               self.habitacao["segunda_derivada_formula"], places=2)
+
+    def test_perdas_conferidas_a_mao(self):
+        self.assertAlmostEqual(self.habitacao["perda_so_rota1_kw"], 0.3)     # k1 * 25²
+        self.assertAlmostEqual(self.habitacao["perda_so_rota2_kw"], 0.375)   # k2 * 25²
+        self.assertAlmostEqual(self.habitacao["perda_otima_kw"], 1 / 6)      # 25² k1 k2/(k1+k2)
+        self.assertAlmostEqual(self.habitacao["economia_percentual"], 400 / 9)  # 44,4 %
+
+    def test_otimo_e_menor_que_qualquer_outra_divisao(self):
+        otima = self.habitacao["perda_otima_kw"]
+        k1, k2 = self.habitacao["k1"], self.habitacao["k2"]
+        for passo in range(0, 101):
+            self.assertGreaterEqual(sigic.perda_dividida(passo / 100, 25, k1, k2) + 1e-12, otima)
+
+    def test_gradiente_chega_no_mesmo_ponto_em_todas_as_rotas(self):
+        for destino, potencia in (("HABITACAO", 25), ("OXIGENIO", 22), ("CONTROLE", 18),
+                                  ("AGRICULTURA", 20), ("LABORATORIO", 16), ("PROCESSAMENTO", 28)):
+            r = sigic.otimizar_divisao(self.colonia, "ENERGIA", destino, potencia)
+            self.assertAlmostEqual(r["x_gradiente"], r["x_analitico"], places=5, msg=destino)
+
+    def test_gradiente_desce_a_cada_passo(self):
+        perdas = [linha[2] for linha in self.habitacao["iteracoes"]]
+        for i in range(1, len(perdas)):
+            self.assertLessEqual(perdas[i], perdas[i - 1] + 1e-15)
+
+    def test_passo_grande_demais_nao_converge(self):
+        # Cap 4: η grande "pula" o mínimo. Processamento: L'' = 4,7, limite η < 0,43.
+        r = sigic.otimizar_divisao(self.colonia, "ENERGIA", "PROCESSAMENTO", 28)
+        k1, k2 = r["k1"], r["k2"]
+        x, _ = sigic.gradiente_descendente(lambda x: sigic.perda_dividida(x, 28, k1, k2), 1.0, taxa=0.5)
+        self.assertGreater(abs(x - r["x_analitico"]), 0.1)
+
+    def test_dobrar_a_carga_quadruplica_a_perda(self):
+        dobro = sigic.otimizar_divisao(self.colonia, "ENERGIA", "HABITACAO", 50)
+        self.assertAlmostEqual(dobro["perda_otima_kw"], 4 * self.habitacao["perda_otima_kw"])
+        self.assertAlmostEqual(dobro["x_analitico"], self.habitacao["x_analitico"])  # x* não depende de P
+
+    def test_perda_marginal(self):
+        k_eq = (0.012 / 25) * (0.015 / 25) / (0.027 / 25)
+        self.assertAlmostEqual(sigic.perda_marginal(self.habitacao), 2 * k_eq * 25)
+
+
 if __name__ == "__main__":
     unittest.main()

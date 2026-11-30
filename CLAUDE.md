@@ -20,4 +20,4 @@ Antes de trabalhar aqui, leia:
 Sexta-feira, 04/12/2026 (confirmar com Marcelo).
 
 ## Próximas tarefas
-- M4: modelo matemático (divisão da energia entre duas rotas, P = R·I²), derivada, 2ª derivada e gradiente descendente.
+- M5: menu no terminal (ver rede, consultar módulo, rotas, BFS/DFS, críticos, simulações, modelo, log) + `arquivos_auxiliares/exemplos_saida.txt` gerado pelo código.

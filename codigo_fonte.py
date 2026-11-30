@@ -16,6 +16,7 @@ Organização do arquivo:
   2. Representações do grafo (matriz e lista de adjacência)
   3. Algoritmos de redes (BFS, DFS, componentes, Dijkstra)
   4. Análise operacional (pontos críticos, falhas, eficiência, racionamento)
+  5. Modelagem matemática e otimização (perda Joule, derivadas, gradiente)
 """
 
 # =============================================================================
@@ -773,6 +774,142 @@ def plano_de_racionamento(colonia, fator_geracao, horas_necessarias):
         registrar_decisao(simulada, "ALERTA CRÍTICO: só restam módulos vitais e a energia não basta",
                           "Regra 4: decisão sobre suporte à vida é humana")
     return {"colonia": simulada, "desligados": desligados, "balanco": final, "critico": critico}
+
+
+# =============================================================================
+# 5. MODELAGEM MATEMÁTICA E OTIMIZAÇÃO (Cap 4 + Cap 7)
+# =============================================================================
+# FENÔMENO: perda de energia por efeito Joule ao dividir o envio entre 2 rotas.
+#
+# Num cabo, a potência perdida é  P_perda = R · I²  e  I = P / V.
+# Logo a perda cresce com o QUADRADO da potência enviada:  P_perda = k · P²,
+# com k = R / V² (coeficiente de perda da rota, em 1/kW).
+#
+# Calibração: a "perda %" de cada cabo foi medida com a carga de referência
+# CARGA_REFERENCIA_KW. Então  k = (perda% / 100) / CARGA_REFERENCIA_KW.
+# Numa rota com vários cabos em série, os k se somam (resistências em série).
+#
+# Se uma fração x da potência P vai pela rota 1 e (1 - x) pela rota 2:
+#     L(x) = k1·(x·P)² + k2·((1 - x)·P)²          (0 <= x <= 1)
+# Derivada:          L'(x)  = 2·P²·(k1·x - k2·(1 - x))
+# Ponto crítico:     L'(x) = 0  ->  x* = k2 / (k1 + k2)
+# Segunda derivada:  L''(x) = 2·P²·(k1 + k2) > 0  -> x* é MÍNIMO (curva convexa)
+# Perda mínima:      L(x*) = P² · k1·k2 / (k1 + k2)
+
+CARGA_REFERENCIA_KW = 25    # carga em que a "perda %" dos cabos foi medida
+PASSO_DERIVADA = 1e-6       # h da derivada numérica central (Cap 4)
+# η do gradiente descendente. Numa parábola, o método só converge se
+# η < 2 / L''. Nesta rede o maior L'' é 4,7 (rota do Processamento), então
+# η precisa ser < 0,43; com η = 0,5 ele "pula" o mínimo e não converge,
+# exatamente o risco de passo grande que o Cap 4 descreve.
+TAXA_APRENDIZAGEM = 0.2
+MAX_ITERACOES = 1000
+TOLERANCIA = 1e-9           # para quando o passo fica menor que isto
+
+
+def rotas_alternativas(colonia, origem, destino):
+    """Função: duas rotas SEM CABO EM COMUM entre origem e destino.
+
+    Rota 1 = menor perda (Dijkstra). Depois os cabos da rota 1 são retirados
+    e o Dijkstra roda de novo: o resultado é a Rota 2, independente da 1.
+    Se a Rota 2 não existir, o destino depende de um único caminho
+    (é exatamente o ponto crítico encontrado no M3).
+    """
+    rota1 = rota_otima(colonia, origem, destino, "perda")["caminho"]
+    sem_rota1 = copiar_colonia(colonia)
+    for i in range(len(rota1) - 1):
+        sem_rota1 = remover_conexao(sem_rota1, rota1[i], rota1[i + 1])
+    rota2 = rota_otima(sem_rota1, origem, destino, "perda")["caminho"]
+    return rota1, rota2
+
+
+def coeficiente_perda(colonia, caminho):
+    """Função: k da rota = soma de (perda% / 100) / carga de referência."""
+    perda_percentual = custo_do_caminho(colonia, caminho)["perda"]
+    return (perda_percentual / 100) / CARGA_REFERENCIA_KW
+
+
+def perda_dividida(x, potencia, k1, k2):
+    """Função matemática L(x): perda total (kW) mandando a fração x pela rota 1."""
+    return k1 * (x * potencia) ** 2 + k2 * ((1 - x) * potencia) ** 2
+
+
+def derivada_numerica(funcao, x, h=PASSO_DERIVADA):
+    """Função: derivada pela diferença central  (f(x+h) - f(x-h)) / 2h  (Cap 4)."""
+    return (funcao(x + h) - funcao(x - h)) / (2 * h)
+
+
+def segunda_derivada_numerica(funcao, x, h=1e-4):
+    """Função: segunda derivada  (f(x+h) - 2f(x) + f(x-h)) / h²  (concavidade)."""
+    return (funcao(x + h) - 2 * funcao(x) + funcao(x - h)) / (h * h)
+
+
+def gradiente_descendente(funcao, x_inicial, taxa=TAXA_APRENDIZAGEM):
+    """Função: acha o mínimo de 'funcao' em [0, 1] dando passos "ladeira abaixo".
+
+    Regra do Cap 4:  x(t+1) = x(t) - η · f'(x(t)).
+    A fração não pode sair de 0 a 100 %, então x é mantido em [0, 1].
+    Devolve o x final e o histórico (iteração, x, f(x)) para mostrar a descida.
+    """
+    x = x_inicial
+    historico = [(0, x, funcao(x))]
+    for iteracao in range(1, MAX_ITERACOES + 1):
+        novo_x = x - taxa * derivada_numerica(funcao, x)
+        novo_x = min(1.0, max(0.0, novo_x))  # limita ao intervalo físico
+        passo = abs(novo_x - x)
+        x = novo_x
+        historico.append((iteracao, x, funcao(x)))
+        if passo < TOLERANCIA:
+            break
+    return x, historico
+
+
+def otimizar_divisao(colonia, origem, destino, potencia):
+    """Função: modelo completo de divisão de energia entre duas rotas.
+
+    Calcula pela fórmula (analítico) e confere por métodos numéricos
+    (derivada numérica, 2ª derivada e gradiente descendente). Compara com
+    o envio tradicional, que usa só a rota 1.
+    """
+    rota1, rota2 = rotas_alternativas(colonia, origem, destino)
+    if not rota1 or not rota2:
+        return {"possivel": False, "rota1": rota1, "rota2": rota2}
+    k1 = coeficiente_perda(colonia, rota1)
+    k2 = coeficiente_perda(colonia, rota2)
+
+    def perda(x):  # L(x) com a potência e as rotas deste caso
+        return perda_dividida(x, potencia, k1, k2)
+
+    x_analitico = k2 / (k1 + k2)
+    x_numerico, historico = gradiente_descendente(perda, 1.0)  # parte de "tudo pela rota 1"
+    perda_so_rota1 = perda(1.0)
+    perda_otima = perda(x_analitico)
+    return {
+        "possivel": True,
+        "potencia_kw": potencia,
+        "rota1": rota1, "rota2": rota2, "k1": k1, "k2": k2,
+        "x_analitico": x_analitico,
+        "x_gradiente": x_numerico,
+        "iteracoes": historico,
+        "derivada_no_otimo": derivada_numerica(perda, x_analitico),
+        "segunda_derivada": segunda_derivada_numerica(perda, x_analitico),
+        "segunda_derivada_formula": 2 * potencia ** 2 * (k1 + k2),
+        "perda_so_rota1_kw": perda_so_rota1,
+        "perda_so_rota2_kw": perda(0.0),
+        "perda_otima_kw": perda_otima,
+        "economia_percentual": 100 * (perda_so_rota1 - perda_otima) / perda_so_rota1,
+    }
+
+
+def perda_marginal(resultado):
+    """Função: quanto a perda ótima aumenta por kW a mais enviado.
+
+    L*(P) = k_eq · P², com k_eq = k1·k2/(k1+k2), logo dL*/dP = 2·k_eq·P.
+    Cresce junto com P: dobrar a carga QUADRUPLICA a perda. Por isso a
+    expansão da colônia precisa de novas rotas, não só de mais geração.
+    """
+    k_eq = resultado["k1"] * resultado["k2"] / (resultado["k1"] + resultado["k2"])
+    return 2 * k_eq * resultado["potencia_kw"]
 
 
 if __name__ == "__main__":
