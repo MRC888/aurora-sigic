@@ -1,5 +1,7 @@
 # Roteiro do vídeo: SIGIC (até 5 minutos)
 
+> **Sugestão, não obrigação.** Quem grava é a Alice, que tem liberdade para mudar a ordem, as falas e o que aparece na tela. O que não pode faltar são os 7 itens obrigatórios da tabela abaixo, o sistema rodando de verdade no terminal e o limite de 5 minutos.
+
 **Formato:** uma pessoa narrando, com a tela compartilhada. Publicar no YouTube como **"Não listado"** e colar o link em `link_video.txt`.
 **Duração-alvo:** 4min40s, para sobrar margem. A fala tem cerca de 650 palavras; em ritmo calmo, cabe.
 

@@ -20,5 +20,5 @@ Antes de trabalhar aqui, leia:
 Sexta-feira, 04/12/2026 (confirmar com Marcelo).
 
 ## Próximas tarefas
-- M8: gravar o vídeo (roteiro em `docs/ROTEIRO_VIDEO.md`), criar `link_video.txt` e montar o .zip.
+- M8: **a Alice grava o vídeo** (o roteiro em `docs/ROTEIRO_VIDEO.md` é só sugestão). Com o link: criar `link_video.txt` e rodar `python3 arquivos_auxiliares/montar_entrega.py` (confere tudo e grava o .zip em `CC FIAP/Fase 4/`).
 - Ao mudar qualquer dado: rodar os testes, `python3 arquivos_auxiliares/gerar_exemplos.py` e `python3 arquivos_auxiliares/gerar_diagrama.py` e `python3 arquivos_auxiliares/gerar_documentacao.py`.

@@ -54,7 +54,8 @@ A rota com menos cabo não é a que desperdiça menos energia. A saída completa
 | `documentacao_complementar.pdf` | Documentação (10 páginas): infraestrutura, grafo, estruturas, algoritmos, modelo, ESG |
 | `arquivos_auxiliares/gerar_documentacao.py` | Gera a documentação a partir dos dados do código |
 | `docs/EXPLICACAO_DO_TRABALHO.md` | Enunciado explicado, algoritmo e texto humanizado |
-| `docs/ROTEIRO_VIDEO.md` | Roteiro do vídeo de 5 minutos |
+| `docs/ROTEIRO_VIDEO.md` | Sugestão de roteiro para o vídeo de 5 minutos |
+| `arquivos_auxiliares/montar_entrega.py` | Confere os arquivos e os testes e monta o .zip da entrega |
 | `ROADMAP.md` | Plano, decisões e matriz requisito → evidência |
 
 ## Equipe
