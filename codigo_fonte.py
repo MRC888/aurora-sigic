@@ -14,6 +14,7 @@ Python puro: nenhuma biblioteca externa (regra 2.4 do enunciado).
 Organização do arquivo:
   1. Constantes e dados da colônia (tuplas, dicionários e listas)
   2. Representações do grafo (matriz e lista de adjacência)
+  3. Algoritmos de redes (BFS, DFS, componentes, Dijkstra)
 """
 
 # =============================================================================
@@ -120,7 +121,8 @@ def validar_colonia(colonia):
       - consumo, geração e capacidade não negativos;
       - toda conexão liga dois módulos que existem e são diferentes;
       - nenhuma conexão repetida;
-      - pesos NÃO NEGATIVOS (o Dijkstra só é correto assim; Cap 3, seção 3.2.3).
+      - pesos POSITIVOS: o Dijkstra exige pesos não negativos (Cap 3, 3.2.3)
+        e, na matriz de pesos, 0 significa "sem cabo"; logo, peso > 0.
     """
     problemas = []
     modulos = colonia["modulos"]
@@ -145,8 +147,8 @@ def validar_colonia(colonia):
             problemas.append(f"conexão {a}-{b}: repetida")
         vistas.append(par)
         for criterio in CRITERIOS:
-            if conexao[CRITERIOS[criterio]] < 0:
-                problemas.append(f"conexão {a}-{b}: {criterio} negativo")
+            if conexao[CRITERIOS[criterio]] <= 0:
+                problemas.append(f"conexão {a}-{b}: {criterio} deve ser positivo")
     return problemas
 
 
@@ -281,9 +283,231 @@ def mostrar_lista_adjacencia(colonia):
         print(f"  {sigla:<14} grau {len(vizinhos)}: " + ", ".join(vizinhos))
 
 
+# =============================================================================
+# 3. ALGORITMOS DE REDES (BFS, DFS e Dijkstra — Cap 3)
+# =============================================================================
+
+INFINITO = float("inf")  # "ainda sem caminho conhecido" (o INF do Cap 3)
+
+
+def reconstruir_caminho(pai, origem, destino):
+    """Função: monta o caminho origem -> destino voltando pelos pais.
+
+    pai[v] = "de qual módulo eu vim quando cheguei em v" (parent[] do Cap 3).
+    Começa no destino, sobe pelos pais até a origem e inverte a lista.
+    Devolve [] se o destino não foi alcançado.
+    """
+    caminho = []
+    atual = destino
+    while atual is not None:
+        caminho.append(atual)
+        if atual == origem:
+            break
+        atual = pai[atual]
+    if not caminho or caminho[-1] != origem:
+        return []  # a subida não chegou na origem: não há caminho
+    caminho.reverse()
+    return caminho
+
+
+def bfs(colonia, origem):
+    """Função: Busca em Largura (BFS) a partir da origem.
+
+    Explora a rede "por camadas": primeiro os vizinhos diretos (1 salto),
+    depois os vizinhos dos vizinhos (2 saltos) e assim por diante.
+    A FILA garante essa ordem: quem foi descoberto primeiro é processado
+    primeiro (Cap 3, seção 2.1). A fila é uma lista com um índice de início,
+    como no Código-fonte 3 (front/rear), para não apagar elementos.
+
+    Devolve um dicionário com:
+      ordem  -> módulos na ordem em que foram visitados
+      saltos -> número de conexões da origem até cada módulo
+      pai    -> de onde cada módulo foi descoberto (para refazer o caminho)
+    """
+    adjacencia = lista_adjacencia(colonia)
+    saltos = {origem: 0}
+    pai = {origem: None}
+    fila = [origem]
+    inicio = 0  # posição do próximo da fila (front)
+    ordem = []
+    while inicio < len(fila):
+        atual = fila[inicio]
+        inicio = inicio + 1
+        ordem.append(atual)
+        for vizinho in adjacencia[atual]:
+            sigla = vizinho[0]
+            if sigla not in saltos:  # ainda não visitado
+                saltos[sigla] = saltos[atual] + 1
+                pai[sigla] = atual
+                fila.append(sigla)
+    return {"ordem": ordem, "saltos": saltos, "pai": pai}
+
+
+def caminho_menos_saltos(colonia, origem, destino):
+    """Função: caminho com o MENOR NÚMERO DE CONEXÕES (BFS).
+
+    Em grafo não ponderado, a BFS já dá o menor caminho em número de arestas
+    (Cap 3, seção 3.1). Útil para mensagens: cada salto é um repasse.
+    """
+    resultado = bfs(colonia, origem)
+    if destino not in resultado["pai"]:
+        return []
+    return reconstruir_caminho(resultado["pai"], origem, destino)
+
+
+def dfs(colonia, origem, visitados=None):
+    """Função RECURSIVA: Busca em Profundidade (DFS) a partir da origem.
+
+    Avança o máximo possível por um caminho antes de voltar (backtracking),
+    como explorar um labirinto entrando sempre na primeira porta livre.
+    A lista 'visitados' impede voltar a um módulo já visto: sem ela, os
+    ciclos da rede fariam a recursão girar para sempre (Cap 3, seção 2.2.1).
+
+    Devolve a lista de módulos na ordem da visita.
+    """
+    if visitados is None:  # primeira chamada: começa a lista vazia
+        visitados = []
+    visitados.append(origem)
+    for vizinho in lista_adjacencia(colonia)[origem]:
+        if vizinho[0] not in visitados:
+            dfs(colonia, vizinho[0], visitados)  # chamada recursiva
+    return visitados
+
+
+def componentes_conexas(colonia):
+    """Função: separa a rede em grupos de módulos que se alcançam (DFS).
+
+    Começa uma DFS em cada módulo ainda não visitado; tudo o que ela alcança
+    é um grupo (componente). Rede saudável = 1 componente só.
+    Se houver 2 ou mais, existe módulo isolado do resto (Cap 3, 2.2.2).
+    """
+    componentes = []
+    ja_vistos = []
+    for sigla in lista_de_siglas():
+        if sigla in colonia["modulos"] and sigla not in ja_vistos:
+            grupo = dfs(colonia, sigla)
+            componentes.append(grupo)
+            ja_vistos.extend(grupo)
+    return componentes
+
+
+def menor_distancia_nao_usada(dist, usados):
+    """Função: índice do vértice ainda não finalizado com menor dist[].
+
+    É o minDist() do Cap 3 (Código-fonte 7): varre todos os vértices.
+    Devolve -1 quando não sobra nenhum alcançável.
+    """
+    melhor = INFINITO
+    escolhido = -1
+    for i in range(len(dist)):
+        if not usados[i] and dist[i] < melhor:
+            melhor = dist[i]
+            escolhido = i
+    return escolhido
+
+
+def dijkstra(colonia, origem, criterio="distancia"):
+    """Função: algoritmo de Dijkstra, versão didática O(V²) do Cap 3.
+
+    Acha o caminho de MENOR CUSTO TOTAL da origem até todos os módulos,
+    somando os pesos do critério escolhido (distância, perda ou latência).
+
+    Funcionamento (Cap 3, seção 3.2):
+      1. dist[origem] = 0 e todos os outros = infinito;
+      2. escolhe o módulo não finalizado com menor dist[] e o finaliza;
+      3. RELAXA as conexões dele: se passar por ele deixa o vizinho mais
+         barato, atualiza dist[vizinho] e guarda pai[vizinho];
+      4. repete até finalizar todos os alcançáveis.
+
+    Devolve (dist, pai) como dicionários indexados pela sigla.
+    """
+    pesos = matriz_pesos(colonia, criterio)
+    siglas = lista_de_siglas()
+    indice = criar_indice()
+    total = len(siglas)
+    dist = [INFINITO] * total
+    pai = [-1] * total
+    usados = [False] * total
+    dist[indice[origem]] = 0
+
+    for _ in range(total):
+        u = menor_distancia_nao_usada(dist, usados)
+        if u == -1:
+            break  # não há mais módulos alcançáveis
+        usados[u] = True
+        for v in range(total):  # relaxamento das conexões que saem de u
+            if pesos[u][v] > 0 and not usados[v]:
+                if dist[u] + pesos[u][v] < dist[v]:
+                    dist[v] = dist[u] + pesos[u][v]
+                    pai[v] = u
+
+    # Converte as listas por índice em dicionários por sigla (mais legível).
+    dist_por_sigla = {}
+    pai_por_sigla = {}
+    for i in range(total):
+        dist_por_sigla[siglas[i]] = dist[i]
+        pai_por_sigla[siglas[i]] = siglas[pai[i]] if pai[i] != -1 else None
+    return dist_por_sigla, pai_por_sigla
+
+
+def rota_otima(colonia, origem, destino, criterio="distancia"):
+    """Função: melhor rota entre dois módulos pelo critério escolhido.
+
+    Devolve um dicionário com o caminho, o custo total no critério e os
+    custos da MESMA rota nos outros critérios (para comparar).
+    Exemplo do enunciado: rota_otima(colonia, "ENERGIA", "MEDICO").
+    """
+    dist, pai = dijkstra(colonia, origem, criterio)
+    caminho = reconstruir_caminho(pai, origem, destino) if dist[destino] != INFINITO else []
+    return {
+        "origem": origem,
+        "destino": destino,
+        "criterio": criterio,
+        "caminho": caminho,
+        "custo": dist[destino],
+        "custos_da_rota": custo_do_caminho(colonia, caminho),
+    }
+
+
+def custo_do_caminho(colonia, caminho):
+    """Função: soma distância, perda e latência ao longo de um caminho."""
+    totais = {}
+    for criterio in CRITERIOS:
+        totais[criterio] = 0
+    adjacencia = lista_adjacencia(colonia)
+    for i in range(len(caminho) - 1):
+        for vizinho in adjacencia[caminho[i]]:
+            if vizinho[0] == caminho[i + 1]:
+                totais["distancia"] = totais["distancia"] + vizinho[1]
+                totais["perda"] = round(totais["perda"] + vizinho[2], 2)
+                totais["latencia"] = totais["latencia"] + vizinho[3]
+    return totais
+
+
+def mostrar_rota(rota):
+    """Procedimento: imprime uma rota de forma legível."""
+    criterio = rota["criterio"]
+    if not rota["caminho"]:
+        print(f"\nSem caminho de {nome_do_modulo(rota['origem'])} até {nome_do_modulo(rota['destino'])}.")
+        return
+    nomes = []
+    for sigla in rota["caminho"]:
+        nomes.append(nome_do_modulo(sigla))
+    custos = rota["custos_da_rota"]
+    print(f"\nROTA ÓTIMA por {criterio} ({UNIDADES[criterio]}): " + " -> ".join(nomes))
+    print(f"  Custo no critério: {round(rota['custo'], 2)} {UNIDADES[criterio]}"
+          f" | {len(rota['caminho']) - 1} conexões")
+    print(f"  Esta rota tem: {custos['distancia']} m, {custos['perda']} % de perda, {custos['latencia']} ms")
+
+
 if __name__ == "__main__":
-    # Demonstração provisória do M1 (o menu completo entra no M5).
+    # Demonstração provisória do M1 e M2 (o menu completo entra no M5).
     colonia = criar_colonia()
     mostrar_matriz(matriz_adjacencia(colonia), "MATRIZ DE ADJACÊNCIA (1 = conectado)")
     mostrar_matriz(matriz_pesos(colonia, "distancia"), "MATRIZ DE DISTÂNCIAS (m; 0 = sem cabo)")
     mostrar_lista_adjacencia(colonia)
+    print("\nBFS a partir do Centro de Controle:", bfs(colonia, "CONTROLE")["ordem"])
+    print("DFS a partir do Centro de Controle:", dfs(colonia, "CONTROLE"))
+    print("Componentes conexas:", len(componentes_conexas(colonia)))
+    for criterio in CRITERIOS:
+        mostrar_rota(rota_otima(colonia, "ENERGIA", "MEDICO", criterio))
