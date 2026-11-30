@@ -20,4 +20,4 @@ Antes de trabalhar aqui, leia:
 Sexta-feira, 04/12/2026 (confirmar com Marcelo).
 
 ## Próximas tarefas
-- M3: conexões críticas (remover + BFS), simulação de falha/manutenção, eficiência da rede.
+- M4: modelo matemático (divisão da energia entre duas rotas, P = R·I²), derivada, 2ª derivada e gradiente descendente.

@@ -15,6 +15,7 @@ Organização do arquivo:
   1. Constantes e dados da colônia (tuplas, dicionários e listas)
   2. Representações do grafo (matriz e lista de adjacência)
   3. Algoritmos de redes (BFS, DFS, componentes, Dijkstra)
+  4. Análise operacional (pontos críticos, falhas, eficiência, racionamento)
 """
 
 # =============================================================================
@@ -37,6 +38,13 @@ STATUS_VALIDOS = ("ativo", "manutencao", "alerta")
 # Escala de prioridade operacional: 5 = vital para a sobrevivência, 1 = adiável.
 PRIORIDADE_MAXIMA = 5
 PRIORIDADE_MINIMA = 1
+PRIORIDADE_VITAL = 5  # governança: módulo vital NUNCA é desligado automaticamente
+
+# Energia guardada no Armazenamento no início da simulação (capacidade: 600 kWh).
+CARGA_INICIAL_BATERIA_KWH = 420
+
+# Módulo de onde a energia é distribuída para a base.
+FONTE_DISTRIBUICAO = "ENERGIA"
 
 # TUPLAS: informações FIXAS de cada módulo (sigla, nome, tipo).
 # Por que tupla? Esses dados não mudam durante a operação; a tupla é imutável,
@@ -110,6 +118,8 @@ def criar_colonia():
     return {
         "modulos": modulos,
         "conexoes": list(CONEXOES_INICIAIS),  # cópia da lista de arestas
+        "bateria_kwh": CARGA_INICIAL_BATERIA_KWH,  # carga atual do Armazenamento
+        "log": [],  # registro de decisões automáticas (governança)
     }
 
 
@@ -498,6 +508,271 @@ def mostrar_rota(rota):
     print(f"  Custo no critério: {round(rota['custo'], 2)} {UNIDADES[criterio]}"
           f" | {len(rota['caminho']) - 1} conexões")
     print(f"  Esta rota tem: {custos['distancia']} m, {custos['perda']} % de perda, {custos['latencia']} ms")
+
+
+# =============================================================================
+# 4. ANÁLISE OPERACIONAL: PONTOS CRÍTICOS, FALHAS E EFICIÊNCIA
+# =============================================================================
+
+def copiar_colonia(colonia):
+    """Função: cópia independente da colônia (para simular sem estragar a real)."""
+    modulos = {}
+    for sigla in colonia["modulos"]:
+        modulos[sigla] = dict(colonia["modulos"][sigla])
+    return {
+        "modulos": modulos,
+        "conexoes": list(colonia["conexoes"]),
+        "bateria_kwh": colonia["bateria_kwh"],
+        "log": list(colonia["log"]),
+    }
+
+
+def registrar_decisao(colonia, decisao, regra):
+    """Procedimento: guarda no log uma decisão automática e a regra que a gerou.
+
+    Governança: nenhuma decisão do sistema fica sem explicação (Cap 8, ESG).
+    """
+    colonia["log"].append((decisao, regra))
+
+
+def remover_modulo(colonia, sigla):
+    """Função: cópia da colônia SEM o módulo e sem os cabos ligados a ele."""
+    copia = copiar_colonia(colonia)
+    del copia["modulos"][sigla]
+    restantes = []
+    for conexao in copia["conexoes"]:
+        if conexao[0] != sigla and conexao[1] != sigla:
+            restantes.append(conexao)
+    copia["conexoes"] = restantes
+    return copia
+
+
+def remover_conexao(colonia, a, b):
+    """Função: cópia da colônia sem o cabo entre a e b (em qualquer ordem)."""
+    copia = copiar_colonia(colonia)
+    restantes = []
+    for conexao in copia["conexoes"]:
+        mesmo_cabo = (conexao[0] == a and conexao[1] == b) or (conexao[0] == b and conexao[1] == a)
+        if not mesmo_cabo:
+            restantes.append(conexao)
+    copia["conexoes"] = restantes
+    return copia
+
+
+def colonia_operacional(colonia):
+    """Função: rede que REALMENTE funciona agora.
+
+    Módulo em manutenção sai da rede: não consome nem repassa energia/dados.
+    Módulo em alerta continua na rede, mas é sinalizado.
+    """
+    operacional = copiar_colonia(colonia)
+    for sigla in list(colonia["modulos"]):
+        if colonia["modulos"][sigla]["status"] == "manutencao":
+            operacional = remover_modulo(operacional, sigla)
+    return operacional
+
+
+def rede_esta_conectada(colonia):
+    """Função: True se todos os módulos da colônia se alcançam (teste com BFS).
+
+    Roda uma BFS a partir de qualquer módulo e compara quantos foram
+    alcançados com o total de módulos presentes.
+    """
+    presentes = list(colonia["modulos"])
+    if len(presentes) <= 1:
+        return True
+    alcancados = bfs(colonia, presentes[0])["ordem"]
+    return len(alcancados) == len(presentes)
+
+
+def modulos_criticos(colonia):
+    """Função: módulos cuja queda PARTE a rede (pontos de articulação).
+
+    Método (só BFS, Cap 3): tira o módulo da rede e testa se o resto
+    continua conectado. Se não continuar, o módulo é crítico.
+    Devolve lista de tuplas (módulo, grupos que ficariam isolados).
+    """
+    criticos = []
+    for sigla in lista_de_siglas():
+        if sigla not in colonia["modulos"]:
+            continue
+        sem_ele = remover_modulo(colonia, sigla)
+        if not rede_esta_conectada(sem_ele):
+            isolados = []
+            for grupo in componentes_conexas(sem_ele):
+                if FONTE_DISTRIBUICAO not in grupo:
+                    isolados.append(grupo)
+            criticos.append((sigla, isolados))
+    return criticos
+
+
+def conexoes_criticas(colonia):
+    """Função: cabos cujo corte PARTE a rede (pontes do grafo).
+
+    Mesmo método: tira um cabo de cada vez e testa a conectividade com BFS.
+    Devolve lista de tuplas (módulo A, módulo B).
+    """
+    criticas = []
+    for conexao in colonia["conexoes"]:
+        sem_cabo = remover_conexao(colonia, conexao[0], conexao[1])
+        if not rede_esta_conectada(sem_cabo):
+            criticas.append((conexao[0], conexao[1]))
+    return criticas
+
+
+def eficiencia_de_entrega(colonia, destino):
+    """Função: fração da energia que sai do Armazenamento e chega ao destino.
+
+    Usa a rota de MENOR PERDA (Dijkstra com critério "perda"). A conta exata
+    multiplica o que sobra em cada cabo: (1 - p1/100) x (1 - p2/100) x ...
+    Devolve 0 se o destino não for alcançável.
+    """
+    if destino == FONTE_DISTRIBUICAO:
+        return 1.0
+    rota = rota_otima(colonia, FONTE_DISTRIBUICAO, destino, "perda")
+    return eficiencia_do_caminho(colonia, rota["caminho"])
+
+
+def eficiencia_do_caminho(colonia, caminho):
+    """Função: fração de energia que sobra ao atravessar um caminho."""
+    if not caminho:
+        return 0.0
+    adjacencia = lista_adjacencia(colonia)
+    sobra = 1.0
+    for i in range(len(caminho) - 1):
+        for vizinho in adjacencia[caminho[i]]:
+            if vizinho[0] == caminho[i + 1]:
+                sobra = sobra * (1 - vizinho[2] / 100)
+    return sobra
+
+
+def relatorio_eficiencia(colonia, modo="otimizado"):
+    """Função: perdas de distribuição da rede inteira.
+
+    modo "otimizado": cada módulo recebe pela rota de MENOR PERDA (Dijkstra/perda).
+    modo "distancia": cada módulo recebe pela rota de MENOR CABO (Dijkstra/distância),
+                      o critério "intuitivo" que nem sempre desperdiça menos.
+    Para entregar 'consumo' kW num módulo, o Armazenamento precisa enviar
+    consumo / eficiência; a diferença é perda no caminho.
+    """
+    linhas = []
+    total_consumo = 0
+    total_enviado = 0
+    for sigla in lista_de_siglas():
+        if sigla not in colonia["modulos"] or sigla == FONTE_DISTRIBUICAO:
+            continue
+        consumo = colonia["modulos"][sigla]["consumo_kw"]
+        if modo == "otimizado":
+            eficiencia = eficiencia_de_entrega(colonia, sigla)
+        else:
+            caminho = rota_otima(colonia, FONTE_DISTRIBUICAO, sigla, "distancia")["caminho"]
+            eficiencia = eficiencia_do_caminho(colonia, caminho)
+        if eficiencia == 0:
+            linhas.append((sigla, consumo, 0.0, None))  # sem rota: sem energia
+            continue
+        enviado = consumo / eficiencia
+        total_consumo = total_consumo + consumo
+        total_enviado = total_enviado + enviado
+        linhas.append((sigla, consumo, eficiencia, enviado - consumo))
+    perda_total = total_enviado - total_consumo
+    return {
+        "modo": modo,
+        "linhas": linhas,
+        "consumo_kw": total_consumo,
+        "enviado_kw": total_enviado,
+        "perda_kw": perda_total,
+        "eficiencia_global": total_consumo / total_enviado if total_enviado else 0.0,
+    }
+
+
+def simular_manutencao(colonia, sigla):
+    """Função: o que acontece se o módulo entrar em manutenção.
+
+    Compara a rede antes e depois: quem perde energia, quais rotas mudam
+    e quanto a perda total aumenta. Não altera a colônia original.
+    """
+    antes = colonia_operacional(colonia)
+    simulada = copiar_colonia(colonia)
+    simulada["modulos"][sigla]["status"] = "manutencao"
+    depois = colonia_operacional(simulada)
+    sem_energia = []
+    rotas_alteradas = []
+    for destino in lista_de_siglas():
+        if destino not in depois["modulos"] or destino == FONTE_DISTRIBUICAO:
+            continue
+        rota_antes = rota_otima(antes, FONTE_DISTRIBUICAO, destino, "perda")
+        rota_depois = rota_otima(depois, FONTE_DISTRIBUICAO, destino, "perda")
+        if not rota_depois["caminho"]:
+            sem_energia.append(destino)
+        elif rota_depois["caminho"] != rota_antes["caminho"]:
+            rotas_alteradas.append((destino, rota_antes["caminho"], rota_depois["caminho"]))
+    return {
+        "modulo": sigla,
+        "sem_energia": sem_energia,
+        "rotas_alteradas": rotas_alteradas,
+        "perda_antes_kw": relatorio_eficiencia(antes)["perda_kw"],
+        "perda_depois_kw": relatorio_eficiencia(depois)["perda_kw"],
+    }
+
+
+def balanco_energetico(colonia, fator_geracao=1.0):
+    """Função: geração × demanda da base (já contando as perdas nos cabos).
+
+    fator_geracao simula o clima: 1.0 = sol normal; 0.3 = tempestade de poeira.
+    Se a demanda passa da geração, a bateria cobre o déficit; a autonomia
+    diz por quantas horas ela aguenta (carga / déficit).
+    """
+    operacional = colonia_operacional(colonia)
+    geracao = 0
+    for sigla in operacional["modulos"]:
+        geracao = geracao + operacional["modulos"][sigla]["geracao_kw"] * fator_geracao
+    eficiencia = relatorio_eficiencia(operacional)
+    demanda = eficiencia["enviado_kw"] + operacional["modulos"].get(FONTE_DISTRIBUICAO, {}).get("consumo_kw", 0)
+    saldo = geracao - demanda
+    autonomia = INFINITO if saldo >= 0 else colonia["bateria_kwh"] / (-saldo)
+    return {"geracao_kw": geracao, "demanda_kw": demanda, "saldo_kw": saldo, "autonomia_h": autonomia}
+
+
+def plano_de_racionamento(colonia, fator_geracao, horas_necessarias):
+    """Função: decide quais módulos desligar para a bateria aguentar o período.
+
+    Regras de governança (explicáveis e registradas no log):
+      1. Módulo VITAL (prioridade 5) nunca é desligado pelo sistema.
+      2. Desliga primeiro a menor prioridade; empate -> o que consome mais.
+      3. Para assim que a autonomia cobre as horas necessárias.
+      4. Se só sobrarem vitais e ainda faltar energia -> ALERTA CRÍTICO
+         para decisão humana (o sistema não decide sobre vida).
+    Devolve a colônia simulada, os desligados e a situação final.
+    """
+    simulada = copiar_colonia(colonia)
+    desligados = []
+    for prioridade in range(PRIORIDADE_MINIMA, PRIORIDADE_VITAL):  # 1, 2, 3, 4
+        if balanco_energetico(simulada, fator_geracao)["autonomia_h"] >= horas_necessarias:
+            break
+        candidatos = []
+        for sigla in lista_de_siglas():
+            dados = simulada["modulos"][sigla]
+            if dados["prioridade"] == prioridade and dados["status"] != "manutencao" and dados["geracao_kw"] == 0:
+                candidatos.append(sigla)
+        # quem consome mais sai primeiro (ordenação simples por seleção)
+        while candidatos:
+            maior = candidatos[0]
+            for sigla in candidatos:
+                if simulada["modulos"][sigla]["consumo_kw"] > simulada["modulos"][maior]["consumo_kw"]:
+                    maior = sigla
+            candidatos.remove(maior)
+            if balanco_energetico(simulada, fator_geracao)["autonomia_h"] >= horas_necessarias:
+                break
+            simulada["modulos"][maior]["status"] = "manutencao"
+            desligados.append(maior)
+            registrar_decisao(simulada, f"Desligar {nome_do_modulo(maior)} (prioridade {prioridade})",
+                              "Regra 2: menor prioridade primeiro; empate -> maior consumo")
+    final = balanco_energetico(simulada, fator_geracao)
+    critico = final["autonomia_h"] < horas_necessarias
+    if critico:
+        registrar_decisao(simulada, "ALERTA CRÍTICO: só restam módulos vitais e a energia não basta",
+                          "Regra 4: decisão sobre suporte à vida é humana")
+    return {"colonia": simulada, "desligados": desligados, "balanco": final, "critico": critico}
 
 
 if __name__ == "__main__":

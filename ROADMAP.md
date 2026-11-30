@@ -1,7 +1,7 @@
 # ROADMAP — SIGIC (Fase 4 · Aurora Siger)
 
 Plano do trabalho, aprovado bloco a bloco. Fonte do enunciado: Cap 1 da Fase 4.
-**Status:** plano aprovado por Marcelo em 30/11/2026. M0, M1 e M2 prontos.
+**Status:** plano aprovado por Marcelo em 30/11/2026. M0 a M3 prontos.
 
 ## Objetivo
 Um sistema em Python puro (`codigo_fonte.py`, com menu no terminal) que representa a colônia como um **grafo** e usa **BFS**, **DFS** e **Dijkstra** para achar rotas, encontrar pontos críticos e simular falhas. O sistema também traz um **modelo matemático** de perda de energia, otimizado com derivada, e uma camada de **governança ESG**.
@@ -25,7 +25,7 @@ Um sistema em Python puro (`codigo_fonte.py`, com menu no terminal) que represen
 | M0 | Repositório, ROADMAP, CLAUDE.md | Feito |
 | M1 | Dados da colônia + 3 representações do grafo | **Feito (30/11):** 15 testes passando; matriz simétrica e lista de adjacência batem com as 13 arestas |
 | M2 | BFS, DFS, componentes e Dijkstra com caminho | **Feito (30/11):** 31 testes; Energia → Médico conferido à mão nos 3 critérios; Dijkstra = força bruta em todos os 300 casos (10 × 10 pares × 3 critérios) |
-| M3 | Pontos críticos, simulação de falha e manutenção, eficiência da rede | Remover um vértice crítico desconecta a rede (teste) |
+| M3 | Pontos críticos, simulação de falha e manutenção, eficiência da rede | **Feito (30/11):** 45 testes. Críticos: Controle (isola a Comunicação) e Habitação (isola o Médico); pontes: Controle–Comunicação e Habitação–Médico. Perda 2,94 kW pela rota de menor perda × 3,05 kW pela de menor cabo. Racionamento por prioridade, sem nunca desligar módulo vital |
 | M4 | Modelo matemático e otimização | O x* analítico bate com o gradiente descendente |
 | M5 | Menu no terminal + `exemplos_saida.txt` | Todas as opções rodam sem erro |
 | M6 | `rede_colonia.pdf` (diagrama) | Números do PDF iguais aos do código |
@@ -39,10 +39,10 @@ Um sistema em Python puro (`codigo_fonte.py`, com menu no terminal) que represen
 |---|---|---|
 | 1.1 Módulos com consumo, prioridade, capacidade, distância, comunicação e status | `codigo_fonte.py` §1 (`DADOS_INICIAIS`, `CONEXOES_INICIAIS`) | `test_cada_modulo_tem_os_campos_do_enunciado` |
 | 1.2 Grafo, pesos e justificativa | | |
-| 1.3 Caminhos mínimos, exploração, otimização, conexões críticas, eficiência | `codigo_fonte.py` §3 (`bfs`, `dfs`, `componentes_conexas`, `dijkstra`, `rota_otima`); críticos e eficiência no M3 | `TestBuscas`, `TestDijkstra` |
+| 1.3 Caminhos mínimos, exploração, otimização, conexões críticas, eficiência | `codigo_fonte.py` §3 (`bfs`, `dfs`, `componentes_conexas`, `dijkstra`, `rota_otima`) e §4 (`modulos_criticos`, `conexoes_criticas`, `simular_manutencao`, `relatorio_eficiencia`) | `TestBuscas`, `TestDijkstra`, `TestAnaliseOperacional` |
 | 1.4 Listas, matrizes, tuplas e dicionários justificados | `codigo_fonte.py` §1 e §2 (comentário de cada estrutura) | `TestRepresentacoes` |
 | 1.5 Fórmula, variáveis, análise qualitativa, relação com a colônia, otimização | | |
-| 1.6 Sustentabilidade e governança | | |
+| 1.6 Sustentabilidade e governança | §4 `plano_de_racionamento` (regras 1–4) e `registrar_decisao` (log); texto no M7 | `test_racionamento_nunca_desliga_vital`, `test_racionamento_sem_saida_gera_alerta_critico_no_log` |
 | 2.2 Menu, consultar módulos, Dijkstra, simulações | | |
 | 2.3 Arquivos do .zip | | |
 

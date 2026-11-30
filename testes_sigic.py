@@ -231,5 +231,86 @@ class TestDijkstra(unittest.TestCase):
             self.assertEqual(rota["custos_da_rota"]["latencia"], rota["custo"])
 
 
+class TestAnaliseOperacional(unittest.TestCase):
+    """M3: pontos críticos, falhas, eficiência e racionamento."""
+
+    def setUp(self):
+        self.colonia = sigic.criar_colonia()
+
+    def test_modulos_criticos(self):
+        criticos = sigic.modulos_criticos(self.colonia)
+        self.assertEqual(criticos, [("CONTROLE", [["COMUNICACAO"]]), ("HABITACAO", [["MEDICO"]])])
+
+    def test_conexoes_criticas(self):
+        self.assertEqual(sigic.conexoes_criticas(self.colonia),
+                         [("CONTROLE", "COMUNICACAO"), ("HABITACAO", "MEDICO")])
+
+    def test_cabo_redundante_elimina_a_ponte_do_medico(self):
+        self.colonia["conexoes"].append(("MEDICO", "OXIGENIO", 60, 0.6, 3))
+        self.assertNotIn(("HABITACAO", "MEDICO"), sigic.conexoes_criticas(self.colonia))
+
+    def test_copias_nao_alteram_a_colonia(self):
+        sigic.remover_modulo(self.colonia, "CONTROLE")
+        sigic.simular_manutencao(self.colonia, "HABITACAO")
+        sigic.plano_de_racionamento(self.colonia, 0.3, 24)
+        self.assertEqual(len(self.colonia["modulos"]), 10)
+        self.assertEqual(len(self.colonia["conexoes"]), 13)
+        self.assertEqual(self.colonia["modulos"]["HABITACAO"]["status"], "ativo")
+        self.assertEqual(self.colonia["log"], [])
+
+    def test_manutencao_tira_o_modulo_da_rede(self):
+        self.colonia["modulos"]["LABORATORIO"]["status"] = "manutencao"
+        operacional = sigic.colonia_operacional(self.colonia)
+        self.assertNotIn("LABORATORIO", operacional["modulos"])
+        self.assertTrue(sigic.rede_esta_conectada(operacional))
+
+    def test_manutencao_da_habitacao_deixa_o_medico_sem_energia(self):
+        resultado = sigic.simular_manutencao(self.colonia, "HABITACAO")
+        self.assertEqual(resultado["sem_energia"], ["MEDICO"])
+
+    def test_manutencao_do_oxigenio_desvia_a_agricultura(self):
+        resultado = sigic.simular_manutencao(self.colonia, "OXIGENIO")
+        self.assertEqual(resultado["sem_energia"], [])
+        self.assertEqual(resultado["rotas_alteradas"][0][2],
+                         ["ENERGIA", "USINA", "PROCESSAMENTO", "AGRICULTURA"])
+        self.assertGreater(resultado["perda_depois_kw"], resultado["perda_antes_kw"])
+
+    def test_eficiencia_do_medico_e_produto_das_sobras(self):
+        esperado = (1 - 0.012) * (1 - 0.004)  # Energia -> Habitação -> Médico
+        self.assertAlmostEqual(sigic.eficiencia_de_entrega(self.colonia, "MEDICO"), esperado)
+
+    def test_rota_de_menor_perda_desperdica_menos_que_a_de_menor_cabo(self):
+        otimizado = sigic.relatorio_eficiencia(self.colonia, "otimizado")
+        por_distancia = sigic.relatorio_eficiencia(self.colonia, "distancia")
+        self.assertLess(otimizado["perda_kw"], por_distancia["perda_kw"])
+        self.assertEqual(otimizado["consumo_kw"], 159)  # 163 kW menos os 4 kW do próprio Armazenamento
+
+    def test_balanco_normal_tem_deficit_coberto_pela_bateria(self):
+        balanco = sigic.balanco_energetico(self.colonia)
+        self.assertLess(balanco["saldo_kw"], 0)
+        self.assertAlmostEqual(balanco["autonomia_h"], 420 / -balanco["saldo_kw"])
+
+    def test_racionamento_nunca_desliga_vital(self):
+        for fator in (1.0, 0.5, 0.3, 0.0):
+            plano = sigic.plano_de_racionamento(self.colonia, fator, 48)
+            for sigla in plano["desligados"]:
+                self.assertLess(self.colonia["modulos"][sigla]["prioridade"], sigic.PRIORIDADE_VITAL)
+
+    def test_racionamento_comeca_pela_menor_prioridade_e_maior_consumo(self):
+        plano = sigic.plano_de_racionamento(self.colonia, 0.5, 12)
+        self.assertEqual(plano["desligados"], ["PROCESSAMENTO", "LABORATORIO", "AGRICULTURA"])
+        self.assertFalse(plano["critico"])
+
+    def test_racionamento_sem_saida_gera_alerta_critico_no_log(self):
+        plano = sigic.plano_de_racionamento(self.colonia, 0.3, 24)
+        self.assertTrue(plano["critico"])
+        self.assertIn("ALERTA CRÍTICO", plano["colonia"]["log"][-1][0])
+
+    def test_dia_normal_basta_desligar_o_processamento(self):
+        plano = sigic.plano_de_racionamento(self.colonia, 1.0, 48)
+        self.assertEqual(plano["desligados"], ["PROCESSAMENTO"])
+        self.assertGreater(plano["balanco"]["saldo_kw"], 0)
+
+
 if __name__ == "__main__":
     unittest.main()
