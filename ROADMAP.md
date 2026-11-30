@@ -1,0 +1,56 @@
+# ROADMAP — SIGIC (Fase 4 · Aurora Siger)
+
+Plano do trabalho, aprovado bloco a bloco. Fonte do enunciado: Cap 1 da Fase 4.
+**Status:** plano proposto em 30/11/2026, aguardando aprovação da equipe.
+
+## Objetivo
+Um sistema em Python puro (`codigo_fonte.py`, com menu no terminal) que representa a colônia como um **grafo** e usa **BFS**, **DFS** e **Dijkstra** para achar rotas, encontrar pontos críticos e simular falhas. O sistema também traz um **modelo matemático** de perda de energia, otimizado com derivada, e uma camada de **governança ESG**.
+
+## Decisões propostas
+| # | Decisão | Por quê |
+|---|---|---|
+| D1 | 10 módulos: os 8 do enunciado mais Usina Solar (fonte) e Processamento de Recursos (citado na narrativa do Cap 1) | A energia precisa nascer em algum lugar; 10 vértices ainda cabem no vídeo |
+| D2 | Grafo **não direcionado e ponderado**. Cada aresta tem 3 pesos: distância (m), perda de energia (%) e latência (ms) | O Dijkstra pode otimizar pelo critério escolhido (Cap 3: "menor" depende do peso) |
+| D3 | Rede em malha parcial: um núcleo com redundância e algumas pontas propositalmente frágeis | Dá o que mostrar em "conexões críticas" e justifica a expansão |
+| D4 | Dijkstra na versão O(V²) do Cap 3 (sem fila de prioridade, sem `heapq`) | É a versão ensinada; não usar nada além do capítulo |
+| D5 | Ponto crítico = remover o vértice ou a aresta e testar a conectividade com BFS | Usa só BFS/DFS (Cap 3); dispensa algoritmos não ensinados (Tarjan) |
+| D6 | Estruturas: tuplas (dados fixos), dicionários (módulos), lista de arestas, matriz de adjacência e lista de adjacência | Exigência 1.4 do enunciado e Cap 2; cada uma com justificativa |
+| D7 | Modelo matemático: perda Joule P = R·I² ao dividir a energia entre duas rotas; mínimo por derivada (x* = R₂/(R₁+R₂)), teste da 2ª derivada e gradiente descendente | Cap 4 (derivada, pontos críticos, gradiente) + Cap 7 (perdas, smart grid) + grafo (as duas rotas) |
+| D8 | Python puro, sem bibliotecas externas (derivada numérica à mão) | Regra técnica 2.4 |
+| D9 | Governança: suporte à vida nunca é cortado; toda decisão automática fica em um log com a regra usada | ESG (Cap 8) e o padrão das fases anteriores ("segurança antes de prioridade") |
+
+## Marcos
+| Marco | Entrega | Critério de pronto |
+|---|---|---|
+| M0 | Repositório, ROADMAP, CLAUDE.md | Feito |
+| M1 | Dados da colônia + 3 representações do grafo | Matriz simétrica e lista de adjacência batendo com a lista de arestas (teste) |
+| M2 | BFS, DFS, componentes e Dijkstra com caminho | Dijkstra conferido à mão em 2 rotas; testes passando |
+| M3 | Pontos críticos, simulação de falha e manutenção, eficiência da rede | Remover um vértice crítico desconecta a rede (teste) |
+| M4 | Modelo matemático e otimização | O x* analítico bate com o gradiente descendente |
+| M5 | Menu no terminal + `exemplos_saida.txt` | Todas as opções rodam sem erro |
+| M6 | `rede_colonia.pdf` (diagrama) | Números do PDF iguais aos do código |
+| M7 | `documentacao_complementar.pdf` + roteiro do vídeo | Matriz requisito → evidência completa |
+| M8 | `.zip` final + `link_video.txt` | Checklist de entrega conferido |
+
+## Matriz requisito → evidência
+(preenchida a cada marco)
+
+| Requisito do enunciado | Onde está | Evidência |
+|---|---|---|
+| 1.1 Módulos com consumo, prioridade, capacidade, distância, comunicação e status | | |
+| 1.2 Grafo, pesos e justificativa | | |
+| 1.3 Caminhos mínimos, exploração, otimização, conexões críticas, eficiência | | |
+| 1.4 Listas, matrizes, tuplas e dicionários justificados | | |
+| 1.5 Fórmula, variáveis, análise qualitativa, relação com a colônia, otimização | | |
+| 1.6 Sustentabilidade e governança | | |
+| 2.2 Menu, consultar módulos, Dijkstra, simulações | | |
+| 2.3 Arquivos do .zip | | |
+
+## Critérios de avaliação
+| Critério | Pontos |
+|---|---|
+| Integração das disciplinas | 2,0 |
+| Organização computacional | 2,0 |
+| Aplicação dos algoritmos | 2,5 |
+| Estruturas de dados | 1,5 |
+| Sustentabilidade e governança | 2,0 |
