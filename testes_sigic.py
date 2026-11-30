@@ -312,6 +312,31 @@ class TestAnaliseOperacional(unittest.TestCase):
         self.assertGreater(plano["balanco"]["saldo_kw"], 0)
 
 
+class TestExpansao(unittest.TestCase):
+    """Proposta de expansão: cabos redundantes eliminam os pontos críticos."""
+
+    def setUp(self):
+        self.colonia = sigic.criar_colonia()
+        self.resultado = sigic.simular_expansao(self.colonia)
+
+    def test_expansao_elimina_todos_os_pontos_criticos(self):
+        self.assertEqual(len(self.resultado["criticos_antes"]), 2)
+        self.assertEqual(self.resultado["criticos_depois"], [])
+        self.assertEqual(self.resultado["pontes_depois"], [])
+
+    def test_expansao_custa_260_metros(self):
+        self.assertEqual(self.resultado["metros_de_cabo"], 260)
+
+    def test_expansao_e_valida_e_nao_altera_a_original(self):
+        self.assertEqual(sigic.validar_colonia(self.resultado["colonia_expandida"]), [])
+        self.assertEqual(len(self.colonia["conexoes"]), 13)
+
+    def test_medico_ganha_rota_alternativa(self):
+        medico = sigic.otimizar_divisao(self.resultado["colonia_expandida"], "ENERGIA", "MEDICO", 12)
+        self.assertTrue(medico["possivel"])
+        self.assertEqual(medico["rota2"], ["ENERGIA", "OXIGENIO", "MEDICO"])
+
+
 class TestModeloMatematico(unittest.TestCase):
     """M4: perda dividida entre duas rotas, derivadas e gradiente descendente."""
 

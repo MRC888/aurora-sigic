@@ -20,6 +20,5 @@ Antes de trabalhar aqui, leia:
 Sexta-feira, 04/12/2026 (confirmar com Marcelo).
 
 ## Próximas tarefas
-- M6: `rede_colonia.pdf` (diagrama com os números do código).
 - M7: `documentacao_complementar.pdf` + roteiro do vídeo (base: `docs/EXPLICACAO_DO_TRABALHO.md`).
-- Ao mudar qualquer dado: rodar `python3 arquivos_auxiliares/gerar_exemplos.py` e os testes.
+- Ao mudar qualquer dado: rodar os testes, `python3 arquivos_auxiliares/gerar_exemplos.py` e `python3 arquivos_auxiliares/gerar_diagrama.py`.

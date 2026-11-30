@@ -1,7 +1,7 @@
 # ROADMAP — SIGIC (Fase 4 · Aurora Siger)
 
 Plano do trabalho, aprovado bloco a bloco. Fonte do enunciado: Cap 1 da Fase 4.
-**Status:** plano aprovado por Marcelo em 30/11/2026. M0 a M5 prontos.
+**Status:** plano aprovado por Marcelo em 30/11/2026. M0 a M6 prontos.
 
 ## Objetivo
 Um sistema em Python puro (`codigo_fonte.py`, com menu no terminal) que representa a colônia como um **grafo** e usa **BFS**, **DFS** e **Dijkstra** para achar rotas, encontrar pontos críticos e simular falhas. O sistema também traz um **modelo matemático** de perda de energia, otimizado com derivada, e uma camada de **governança ESG**.
@@ -28,7 +28,7 @@ Um sistema em Python puro (`codigo_fonte.py`, com menu no terminal) que represen
 | M3 | Pontos críticos, simulação de falha e manutenção, eficiência da rede | **Feito (30/11):** 45 testes. Críticos: Controle (isola a Comunicação) e Habitação (isola o Médico); pontes: Controle–Comunicação e Habitação–Médico. Perda 2,94 kW pela rota de menor perda × 3,05 kW pela de menor cabo. Racionamento por prioridade, sem nunca desligar módulo vital |
 | M4 | Modelo matemático e otimização | **Feito (30/11):** 58 testes. Habitação 25 kW: x* = 5/9 (55,6 % pelo cabo direto), perda 0,300 → 0,167 kW (−44,4 %); x* igual pela fórmula e pelo gradiente em 6 rotas; Médico sem rota alternativa |
 | M5 | Menu no terminal + `exemplos_saida.txt` | **Feito (30/11):** 12 opções testadas de ponta a ponta, com entradas inválidas recusadas; exemplos gerados pelo menu real (`gerar_exemplos.py`) |
-| M6 | `rede_colonia.pdf` (diagrama) | Números do PDF iguais aos do código |
+| M6 | `rede_colonia.pdf` (diagrama) | **Feito (30/11):** 2 páginas geradas por `gerar_diagrama.py` a partir de `codigo_fonte.py`; inclui a expansão proposta (opção 13). 62 testes |
 | M7 | `documentacao_complementar.pdf` + roteiro do vídeo | Matriz requisito → evidência completa |
 | M8 | `.zip` final + `link_video.txt` | Checklist de entrega conferido |
 
@@ -38,7 +38,7 @@ Um sistema em Python puro (`codigo_fonte.py`, com menu no terminal) que represen
 | Requisito do enunciado | Onde está | Evidência |
 |---|---|---|
 | 1.1 Módulos com consumo, prioridade, capacidade, distância, comunicação e status | `codigo_fonte.py` §1 (`DADOS_INICIAIS`, `CONEXOES_INICIAIS`) | `test_cada_modulo_tem_os_campos_do_enunciado` |
-| 1.2 Grafo, pesos e justificativa | | |
+| 1.2 Grafo, pesos e justificativa | `codigo_fonte.py` §1–§2; `rede_colonia.pdf` (mapa + "Por que esta estrutura") | `TestRepresentacoes`, PDF gerado do código |
 | 1.3 Caminhos mínimos, exploração, otimização, conexões críticas, eficiência | `codigo_fonte.py` §3 (`bfs`, `dfs`, `componentes_conexas`, `dijkstra`, `rota_otima`) e §4 (`modulos_criticos`, `conexoes_criticas`, `simular_manutencao`, `relatorio_eficiencia`) | `TestBuscas`, `TestDijkstra`, `TestAnaliseOperacional` |
 | 1.4 Listas, matrizes, tuplas e dicionários justificados | `codigo_fonte.py` §1 e §2 (comentário de cada estrutura) | `TestRepresentacoes` |
 | 1.5 Fórmula, variáveis, análise qualitativa, relação com a colônia, otimização | `codigo_fonte.py` §5 (comentário da fórmula, `otimizar_divisao`, `gradiente_descendente`, `perda_marginal`); texto no M7 | `TestModeloMatematico` |

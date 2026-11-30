@@ -110,6 +110,13 @@ CONEXOES_INICIAIS = [
     ("LABORATORIO", "PROCESSAMENTO", 160, 2.0, 5),
 ]
 
+# PROPOSTA DE EXPANSÃO (governança/ESG): cabos redundantes para eliminar os
+# pontos únicos de falha que o SIGIC encontra na rede atual.
+CONEXOES_PROPOSTAS = [
+    ("MEDICO", "OXIGENIO", 110, 1.0, 4),        # 2º acesso ao centro médico
+    ("COMUNICACAO", "LABORATORIO", 150, 1.6, 3), # 2º acesso à torre de comunicação
+]
+
 
 def criar_colonia():
     """Função: monta e devolve o estado inicial da colônia.
@@ -780,6 +787,35 @@ def plano_de_racionamento(colonia, fator_geracao, horas_necessarias):
     return {"colonia": simulada, "desligados": desligados, "balanco": final, "critico": critico}
 
 
+def simular_expansao(colonia, novas_conexoes=None):
+    """Função: compara a rede atual com a rede depois da expansão proposta.
+
+    Expansão organizada (ESG): em vez de só aumentar a geração, adicionar
+    cabos onde a rede é frágil. Mede o efeito em pontos críticos, perdas,
+    custo da obra (metros de cabo) e na divisão de energia até o Médico.
+    """
+    if novas_conexoes is None:
+        novas_conexoes = CONEXOES_PROPOSTAS
+    expandida = copiar_colonia(colonia)
+    metros = 0
+    for conexao in novas_conexoes:
+        expandida["conexoes"].append(conexao)
+        metros = metros + conexao[CRITERIOS["distancia"]]
+    antes = colonia_operacional(colonia)
+    depois = colonia_operacional(expandida)
+    return {
+        "novas_conexoes": novas_conexoes,
+        "metros_de_cabo": metros,
+        "criticos_antes": modulos_criticos(antes),
+        "criticos_depois": modulos_criticos(depois),
+        "pontes_antes": conexoes_criticas(antes),
+        "pontes_depois": conexoes_criticas(depois),
+        "perda_antes_kw": relatorio_eficiencia(antes)["perda_kw"],
+        "perda_depois_kw": relatorio_eficiencia(depois)["perda_kw"],
+        "colonia_expandida": expandida,
+    }
+
+
 # =============================================================================
 # 5. MODELAGEM MATEMÁTICA E OTIMIZAÇÃO (Cap 4 + Cap 7)
 # =============================================================================
@@ -1143,6 +1179,32 @@ def tela_modelo(resultado, destino):
           " (dobrar a carga quadruplica a perda).")
 
 
+def tela_expansao(colonia):
+    """Procedimento: efeito da expansão proposta (cabos redundantes)."""
+    resultado = simular_expansao(colonia)
+    titulo("EXPANSÃO ORGANIZADA: CABOS REDUNDANTES (proposta ESG)")
+    for a, b, distancia, perda, latencia in resultado["novas_conexoes"]:
+        print(f"  + {nome_do_modulo(a)} — {nome_do_modulo(b)}: {distancia} m, {perda} %, {latencia} ms")
+    print(f"  Obra total: {resultado['metros_de_cabo']} m de cabo.")
+    print(f"\n  Módulos críticos: {len(resultado['criticos_antes'])} -> {len(resultado['criticos_depois'])}")
+    print(f"  Cabos críticos:   {len(resultado['pontes_antes'])} -> {len(resultado['pontes_depois'])}")
+    print(f"  Perda na distribuição: {resultado['perda_antes_kw']:.3f} kW -> {resultado['perda_depois_kw']:.3f} kW"
+          " (as rotas de menor perda continuam as mesmas)")
+    medico = otimizar_divisao(resultado["colonia_expandida"], FONTE_DISTRIBUICAO, "MEDICO",
+                              colonia["modulos"]["MEDICO"]["consumo_kw"])
+    if medico["possivel"]:
+        print(f"\n  Suporte Médico passa a ter 2 rotas independentes:")
+        print(f"    {nomes(medico['rota1'])}")
+        print(f"    {nomes(medico['rota2'])}")
+        print(f"  Dividindo a energia, a perda até o Médico cai {medico['economia_percentual']:.1f} %"
+              f" ({medico['perda_so_rota1_kw']:.4f} -> {medico['perda_otima_kw']:.4f} kW).")
+    if not resultado["criticos_depois"] and not resultado["pontes_depois"]:
+        print("\n  Ganho principal: resiliência. Nenhuma falha isolada deixa um módulo sem energia.")
+    else:
+        print("\n  Ainda restam pontos críticos (módulos em manutenção mudam a rede).")
+        print("  Veja a opção 6 para a lista atual.")
+
+
 def tela_log(colonia):
     """Procedimento: decisões automáticas registradas (governança)."""
     titulo("LOG DE DECISÕES (governança)")
@@ -1219,6 +1281,7 @@ OPCOES_MENU = (
     ("10", "Modelo matemático: divisão ótima de energia"),
     ("11", "Alterar o status de um módulo"),
     ("12", "Ver e salvar o log de decisões"),
+    ("13", "Simular expansão com cabos redundantes (ESG)"),
     ("0", "Sair"),
 )
 
@@ -1279,6 +1342,8 @@ def executar_opcao(colonia, opcao):
         tela_log(colonia)
         if colonia["log"] and confirmar("  Salvar em arquivos_auxiliares/log_decisoes.txt? (s/n): "):
             print(f"  Log salvo em: {salvar_log(colonia)}")
+    elif opcao == 13:
+        tela_expansao(colonia)
 
 
 def main():

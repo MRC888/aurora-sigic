@@ -16,6 +16,7 @@ As respostas digitadas aparecem depois de '>>>'.
   10. Modelo matemático: divisão ótima de energia
   11. Alterar o status de um módulo
   12. Ver e salvar o log de decisões
+  13. Simular expansão com cabos redundantes (ESG)
    0. Sair
 
   Escolha uma opção: >>> 1
@@ -93,6 +94,7 @@ LISTA DE ADJACÊNCIA (vizinho: distância m | perda % | latência ms)
   10. Modelo matemático: divisão ótima de energia
   11. Alterar o status de um módulo
   12. Ver e salvar o log de decisões
+  13. Simular expansão com cabos redundantes (ESG)
    0. Sair
 
   Escolha uma opção: >>> 2
@@ -137,6 +139,7 @@ LISTA DE ADJACÊNCIA (vizinho: distância m | perda % | latência ms)
   10. Modelo matemático: divisão ótima de energia
   11. Alterar o status de um módulo
   12. Ver e salvar o log de decisões
+  13. Simular expansão com cabos redundantes (ESG)
    0. Sair
 
   Escolha uma opção: >>> 4
@@ -177,6 +180,7 @@ LISTA DE ADJACÊNCIA (vizinho: distância m | perda % | latência ms)
   10. Modelo matemático: divisão ótima de energia
   11. Alterar o status de um módulo
   12. Ver e salvar o log de decisões
+  13. Simular expansão com cabos redundantes (ESG)
    0. Sair
 
   Escolha uma opção: >>> 3
@@ -241,6 +245,7 @@ LISTA DE ADJACÊNCIA (vizinho: distância m | perda % | latência ms)
   10. Modelo matemático: divisão ótima de energia
   11. Alterar o status de um módulo
   12. Ver e salvar o log de decisões
+  13. Simular expansão com cabos redundantes (ESG)
    0. Sair
 
   Escolha uma opção: >>> 5
@@ -288,6 +293,7 @@ LISTA DE ADJACÊNCIA (vizinho: distância m | perda % | latência ms)
   10. Modelo matemático: divisão ótima de energia
   11. Alterar o status de um módulo
   12. Ver e salvar o log de decisões
+  13. Simular expansão com cabos redundantes (ESG)
    0. Sair
 
   Escolha uma opção: >>> 6
@@ -322,6 +328,7 @@ LISTA DE ADJACÊNCIA (vizinho: distância m | perda % | latência ms)
   10. Modelo matemático: divisão ótima de energia
   11. Alterar o status de um módulo
   12. Ver e salvar o log de decisões
+  13. Simular expansão com cabos redundantes (ESG)
    0. Sair
 
   Escolha uma opção: >>> 7
@@ -364,6 +371,47 @@ LISTA DE ADJACÊNCIA (vizinho: distância m | perda % | latência ms)
   10. Modelo matemático: divisão ótima de energia
   11. Alterar o status de um módulo
   12. Ver e salvar o log de decisões
+  13. Simular expansão com cabos redundantes (ESG)
+   0. Sair
+
+  Escolha uma opção: >>> 13
+
+========================================================================
+  EXPANSÃO ORGANIZADA: CABOS REDUNDANTES (proposta ESG)
+========================================================================
+  + Suporte Médico — Produção de Oxigênio: 110 m, 1.0 %, 4 ms
+  + Comunicação — Laboratório Científico: 150 m, 1.6 %, 3 ms
+  Obra total: 260 m de cabo.
+
+  Módulos críticos: 2 -> 0
+  Cabos críticos:   2 -> 0
+  Perda na distribuição: 2.940 kW -> 2.940 kW (as rotas de menor perda continuam as mesmas)
+
+  Suporte Médico passa a ter 2 rotas independentes:
+    Armazenamento de Energia -> Habitação -> Suporte Médico
+    Armazenamento de Energia -> Produção de Oxigênio -> Suporte Médico
+  Dividindo a energia, a perda até o Médico cai 44.4 % (0.0922 -> 0.0512 kW).
+
+  Ganho principal: resiliência. Nenhuma falha isolada deixa um módulo sem energia.
+
+  [Enter] para voltar ao menu...>>> 
+
+========================================================================
+  SIGIC — Sistema Inteligente de Gerenciamento da Infraestrutura da Colônia
+========================================================================
+   1. Visualizar a rede (módulos, matrizes e lista de adjacência)
+   2. Consultar um módulo
+   3. Rota ótima entre módulos (Dijkstra)
+   4. Enviar energia ao Suporte Médico (exemplo do enunciado)
+   5. Explorar a rede (BFS, DFS e componentes)
+   6. Conexões críticas
+   7. Eficiência da distribuição e balanço de energia
+   8. Simular manutenção de um módulo
+   9. Simular tempestade de poeira (racionamento por prioridade)
+  10. Modelo matemático: divisão ótima de energia
+  11. Alterar o status de um módulo
+  12. Ver e salvar o log de decisões
+  13. Simular expansão com cabos redundantes (ESG)
    0. Sair
 
   Escolha uma opção: >>> 8
@@ -405,6 +453,7 @@ LISTA DE ADJACÊNCIA (vizinho: distância m | perda % | latência ms)
   10. Modelo matemático: divisão ótima de energia
   11. Alterar o status de um módulo
   12. Ver e salvar o log de decisões
+  13. Simular expansão com cabos redundantes (ESG)
    0. Sair
 
   Escolha uma opção: >>> 8
@@ -447,6 +496,7 @@ LISTA DE ADJACÊNCIA (vizinho: distância m | perda % | latência ms)
   10. Modelo matemático: divisão ótima de energia
   11. Alterar o status de um módulo
   12. Ver e salvar o log de decisões
+  13. Simular expansão com cabos redundantes (ESG)
    0. Sair
 
   Escolha uma opção: >>> 9
@@ -480,6 +530,7 @@ LISTA DE ADJACÊNCIA (vizinho: distância m | perda % | latência ms)
   10. Modelo matemático: divisão ótima de energia
   11. Alterar o status de um módulo
   12. Ver e salvar o log de decisões
+  13. Simular expansão com cabos redundantes (ESG)
    0. Sair
 
   Escolha uma opção: >>> 9
@@ -518,6 +569,7 @@ LISTA DE ADJACÊNCIA (vizinho: distância m | perda % | latência ms)
   10. Modelo matemático: divisão ótima de energia
   11. Alterar o status de um módulo
   12. Ver e salvar o log de decisões
+  13. Simular expansão com cabos redundantes (ESG)
    0. Sair
 
   Escolha uma opção: >>> 10
@@ -579,6 +631,7 @@ LISTA DE ADJACÊNCIA (vizinho: distância m | perda % | latência ms)
   10. Modelo matemático: divisão ótima de energia
   11. Alterar o status de um módulo
   12. Ver e salvar o log de decisões
+  13. Simular expansão com cabos redundantes (ESG)
    0. Sair
 
   Escolha uma opção: >>> 10
@@ -619,6 +672,7 @@ LISTA DE ADJACÊNCIA (vizinho: distância m | perda % | latência ms)
   10. Modelo matemático: divisão ótima de energia
   11. Alterar o status de um módulo
   12. Ver e salvar o log de decisões
+  13. Simular expansão com cabos redundantes (ESG)
    0. Sair
 
   Escolha uma opção: >>> 11
@@ -657,6 +711,7 @@ LISTA DE ADJACÊNCIA (vizinho: distância m | perda % | latência ms)
   10. Modelo matemático: divisão ótima de energia
   11. Alterar o status de um módulo
   12. Ver e salvar o log de decisões
+  13. Simular expansão com cabos redundantes (ESG)
    0. Sair
 
   Escolha uma opção: >>> 12
@@ -690,10 +745,11 @@ LISTA DE ADJACÊNCIA (vizinho: distância m | perda % | latência ms)
   10. Modelo matemático: divisão ótima de energia
   11. Alterar o status de um módulo
   12. Ver e salvar o log de decisões
+  13. Simular expansão com cabos redundantes (ESG)
    0. Sair
 
   Escolha uma opção: >>> 99
-  Valor inválido. Digite um número de 0 a 12.
+  Valor inválido. Digite um número de 0 a 13.
 
   Escolha uma opção: >>> 0
 

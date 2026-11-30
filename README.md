@@ -31,6 +31,7 @@ python3 codigo_fonte.py
 | 10 | Modelo matemático: divisão ótima de energia entre duas rotas |
 | 11 | Alterar o status de um módulo |
 | 12 | Ver e salvar o log de decisões |
+| 13 | Simular a expansão com cabos redundantes (ESG): pontos críticos de 2 para 0 com 260 m de cabo |
 
 ## Exemplo (opção 4)
 ```
@@ -45,9 +46,12 @@ A rota com menos cabo não é a que desperdiça menos energia. A saída completa
 | Arquivo | Conteúdo |
 |---|---|
 | `codigo_fonte.py` | **Arquivo principal.** Dados, grafo, algoritmos, simulações, modelo e menu |
-| `testes_sigic.py` | 58 testes automáticos (`python3 -m unittest testes_sigic -v`) |
+| `testes_sigic.py` | 62 testes automáticos (`python3 -m unittest testes_sigic -v`) |
 | `arquivos_auxiliares/exemplos_saida.txt` | Execução real de todas as opções do menu |
 | `arquivos_auxiliares/gerar_exemplos.py` | Script que gera o arquivo acima |
+| `rede_colonia.pdf` | Diagrama da rede (2 páginas): mapa com pesos, rotas, pontos críticos e expansão |
+| `arquivos_auxiliares/gerar_diagrama.py` | Gera o diagrama a partir dos dados do código (HTML + PDF via Chrome) |
+| `docs/EXPLICACAO_DO_TRABALHO.md` | Enunciado explicado, algoritmo e texto humanizado |
 | `ROADMAP.md` | Plano, decisões e matriz requisito → evidência |
 
 ## Equipe

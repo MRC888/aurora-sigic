@@ -21,12 +21,12 @@ A colônia em Marte cresceu. Antes, cada módulo funcionava quase sozinho. Agora
 | # | O enunciado pede | Em palavras simples | Situação |
 |---|---|---|---|
 | 1.1 | Definir os módulos da base e os dados de cada um | Pelo menos os 8 módulos citados, cada um com consumo, prioridade, capacidade, distância, comunicação e status | ✅ Feito (10 módulos) |
-| 1.2 | Representar a rede como grafo | Módulo = ponto (vértice); cabo = linha (aresta) com peso. Fazer o desenho da rede e justificar a estrutura | ✅ No código · ⏳ falta o desenho em PDF |
+| 1.2 | Representar a rede como grafo | Módulo = ponto (vértice); cabo = linha (aresta) com peso. Fazer o desenho da rede e justificar a estrutura | ✅ Feito (`rede_colonia.pdf`, 2 páginas) |
 | 1.3 | Algoritmos de redes em Python | Menor caminho, explorar a rede, otimizar rotas, achar pontos críticos e medir a eficiência, usando BFS, DFS e Dijkstra | ✅ Feito |
 | 1.4 | Estruturas de dados | Usar listas, matrizes, tuplas e dicionários, e explicar por que cada um | ✅ No código · ⏳ falta o texto no PDF |
 | 1.5 | Modelagem matemática e otimização | Uma fórmula de algum fenômeno da colônia, com as variáveis explicadas, uma análise de como a função se comporta, a relação com a colônia e uma otimização | ✅ No código · ⏳ falta o texto no PDF |
-| 1.6 | Sustentabilidade e governança | Propor uso sustentável da energia, expansão organizada, prioridade dos sistemas críticos, regras responsáveis para decisões do computador e redução de desperdício | ✅ Regras no código · ⏳ falta o texto no PDF |
-| 2.2 | Sistema com menu no terminal | Visualizar a rede, consultar módulos, rodar Dijkstra e simular situações, com mensagens claras e código comentado | ✅ Feito (12 opções) |
+| 1.6 | Sustentabilidade e governança | Propor uso sustentável da energia, expansão organizada, prioridade dos sistemas críticos, regras responsáveis para decisões do computador e redução de desperdício | ✅ Regras e expansão no código (opção 13) · ⏳ falta o texto no PDF |
+| 2.2 | Sistema com menu no terminal | Visualizar a rede, consultar módulos, rodar Dijkstra e simular situações, com mensagens claras e código comentado | ✅ Feito (13 opções) |
 | 2.1 | Vídeo de até 5 minutos | No YouTube como "Não listado". Basta um integrante aparecer. Mostrar tudo e o sistema rodando | ⏳ Falta (roteiro a fazer) |
 | 2.3 | Arquivo .zip | `codigo_fonte.py`, `arquivos_auxiliares/`, `rede_colonia.pdf`, `documentacao_complementar.pdf` e `link_video.txt` | ⏳ Falta montar |
 | 2.4 | Regra técnica | Sem bibliotecas avançadas nem frameworks | ✅ Python puro |
@@ -41,10 +41,9 @@ A colônia em Marte cresceu. Antes, cada módulo funcionava quase sozinho. Agora
 | Sustentabilidade e governança | 2,0 | ESG aplicado à colônia de verdade, não só citado |
 
 ### O que falta, em ordem
-1. **`rede_colonia.pdf`**: o desenho da rede, com os pesos dos cabos.
-2. **`documentacao_complementar.pdf`**: os textos que justificam a rede, as estruturas, o modelo matemático e o ESG. A base é este documento.
-3. **Roteiro do vídeo** (5 minutos) e a gravação.
-4. **Montar o .zip** e o `link_video.txt`.
+1. **`documentacao_complementar.pdf`**: os textos que justificam a rede, as estruturas, o modelo matemático e o ESG. A base é este documento.
+2. **Roteiro do vídeo** (5 minutos) e a gravação.
+3. **Montar o .zip** e o `link_video.txt`.
 
 ---
 
@@ -169,6 +168,15 @@ RACIONAMENTO(fator do clima, horas):
     o plano só é aplicado se o operador confirmar (s/n)
 ```
 
+### Passo 7b: expansão organizada (ESG)
+```
+EXPANSÃO:
+    acrescenta 2 cabos de reserva: Médico–Oxigênio (110 m) e Comunicação–Laboratório (150 m)
+    roda de novo o teste de pontos críticos (BFS)
+    resultado: módulos críticos 2 -> 0, cabos críticos 2 -> 0, com 260 m de cabo
+    o Médico ganha 2 rotas independentes e pode dividir a energia (perda -44,4 %)
+```
+
 ### Passo 8: modelo matemático e otimização (Cap 4 + Cap 7)
 ```
 Fenômeno: perda de energia por efeito Joule ao dividir o envio entre 2 rotas
@@ -193,13 +201,13 @@ Exemplo: Habitação recebendo 25 kW. A fórmula dá x* = 55,6 % pelo cabo diret
 ```
 valida os dados
 REPITA:
-    mostra as 12 opções e lê a escolha (só aceita de 0 a 12)
+    mostra as 13 opções e lê a escolha (só aceita de 0 a 13)
     executa a tela da opção (as telas só mostram; as contas estão nas seções 3 a 5)
     ATÉ escolher 0
 ```
 
 ### Como sabemos que está certo
-- **58 testes automáticos** (`testes_sigic.py`): dados, matrizes, BFS, DFS, Dijkstra (contra a força bruta), pontos críticos, simulações e o modelo.
+- **62 testes automáticos** (`testes_sigic.py`): dados, matrizes, BFS, DFS, Dijkstra (contra a força bruta), pontos críticos, simulações e o modelo.
 - **Menu rodado de ponta a ponta** com todas as opções e entradas inválidas: `exemplos_saida.txt`.
 - **Contas à mão** conferidas nos testes, como Energia → Médico = 80 + 60 + 40 = 180 m.
 
@@ -224,6 +232,6 @@ REPITA:
 >
 > A matemática entrou para resolver um problema real: a energia que se perde nos cabos cresce com o **quadrado** da quantidade enviada. Então mandar tudo por um caminho só é desperdício. Com derivadas, achamos a divisão ideal: para a Habitação, 55,6 % pelo cabo direto e o resto pelo Centro de Controle. A perda cai **44 %**. Para ter certeza, chegamos ao mesmo número por outro caminho, o gradiente descendente, que vai dando passos "ladeira abaixo" até o ponto mais baixo da curva. No processo, vimos na prática o que o capítulo avisa: com passos grandes demais, o método pula o mínimo e não converge.
 >
-> Por fim, a governança. Em uma tempestade de poeira, a geração solar despenca e alguém precisa decidir o que desligar. O SIGIC segue regras claras: desliga primeiro o que é menos importante e, no empate, o que gasta mais. **Suporte à vida nunca é desligado pelo computador.** Se mesmo assim faltar energia, o sistema não decide sozinho: dá um alerta crítico e passa a decisão para uma pessoa. Toda decisão fica registrada com a regra que a gerou, para qualquer um conferir depois.
+> Por fim, a governança. Em uma tempestade de poeira, a geração solar despenca e alguém precisa decidir o que desligar. O SIGIC segue regras claras: desliga primeiro o que é menos importante e, no empate, o que gasta mais. **Suporte à vida nunca é desligado pelo computador.** Se mesmo assim faltar energia, o sistema não decide sozinho: dá um alerta crítico e passa a decisão para uma pessoa. Toda decisão fica registrada com a regra que a gerou, para qualquer um conferir depois. E, para crescer de forma organizada, o sistema mostra que bastam 260 metros de cabo, em dois lugares, para que nenhuma falha isolada deixe um módulo sem energia.
 >
 > No fim, o SIGIC é isto: uma colônia que entende a própria rede, sabe onde é frágil, desperdiça menos e decide de forma transparente. É a tecnologia a serviço de quem vive nela.

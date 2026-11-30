@@ -22,6 +22,7 @@ RESPOSTAS = [
     "5", "3", "",                 # BFS/DFS a partir do Centro de Controle
     "6", "",                      # conexões críticas
     "7", "",                      # eficiência e balanço
+    "13", "",                     # expansão com cabos redundantes (ESG)
     "8", "4", "",                 # manutenção da Habitação (bloqueio de governança)
     "8", "5", "",                 # manutenção do Oxigênio (rota desviada)
     "9", "50", "12", "n", "",     # tempestade: 50 % por 12 h (não aplica)
