@@ -20,4 +20,4 @@ Antes de trabalhar aqui, leia:
 Sexta-feira, 04/12/2026 (confirmar com Marcelo).
 
 ## Próximas tarefas
-- Aprovar o plano (ROADMAP) e começar o M1.
+- M2: BFS, DFS, componentes e Dijkstra O(V²) com caminho (parent).
