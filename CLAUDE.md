@@ -20,4 +20,6 @@ Antes de trabalhar aqui, leia:
 Sexta-feira, 04/12/2026 (confirmar com Marcelo).
 
 ## Próximas tarefas
-- M5: menu no terminal (ver rede, consultar módulo, rotas, BFS/DFS, críticos, simulações, modelo, log) + `arquivos_auxiliares/exemplos_saida.txt` gerado pelo código.
+- M6: `rede_colonia.pdf` (diagrama com os números do código).
+- M7: `documentacao_complementar.pdf` + roteiro do vídeo (base: `docs/EXPLICACAO_DO_TRABALHO.md`).
+- Ao mudar qualquer dado: rodar `python3 arquivos_auxiliares/gerar_exemplos.py` e os testes.

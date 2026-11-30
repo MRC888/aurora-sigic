@@ -1,0 +1,700 @@
+SIGIC — EXEMPLOS DE EXECUÇÃO (gerado automaticamente pelo menu real)
+As respostas digitadas aparecem depois de '>>>'.
+
+========================================================================
+  SIGIC — Sistema Inteligente de Gerenciamento da Infraestrutura da Colônia
+========================================================================
+   1. Visualizar a rede (módulos, matrizes e lista de adjacência)
+   2. Consultar um módulo
+   3. Rota ótima entre módulos (Dijkstra)
+   4. Enviar energia ao Suporte Médico (exemplo do enunciado)
+   5. Explorar a rede (BFS, DFS e componentes)
+   6. Conexões críticas
+   7. Eficiência da distribuição e balanço de energia
+   8. Simular manutenção de um módulo
+   9. Simular tempestade de poeira (racionamento por prioridade)
+  10. Modelo matemático: divisão ótima de energia
+  11. Alterar o status de um módulo
+  12. Ver e salvar o log de decisões
+   0. Sair
+
+  Escolha uma opção: >>> 1
+
+========================================================================
+  REDE DA COLÔNIA AURORA SIGER — VISÃO GERAL
+========================================================================
+  Nº Módulo                      Consumo Prior.  Armaz.  Com/h  Status
+  1  Usina Solar                     8 kW    4    0 kWh   12  ativo
+  2  Armazenamento de Energia        4 kW    5  600 kWh   20  ativo
+  3  Centro de Controle             18 kW    5   40 kWh   60  ativo
+  4  Habitação                      25 kW    5   30 kWh   30  ativo
+  5  Produção de Oxigênio           22 kW    5   50 kWh   24  ativo
+  6  Suporte Médico                 12 kW    5   20 kWh   18  ativo
+  7  Agricultura                    20 kW    3   15 kWh   10  alerta
+  8  Laboratório Científico         16 kW    2   10 kWh   15  ativo
+  9  Comunicação                    10 kW    4   12 kWh   60  ativo
+  10 Processamento de Recursos      28 kW    2   25 kWh    8  ativo
+
+  10 módulos (vértices) e 13 cabos (arestas). Bateria: 420 kWh.
+  Prioridade: 5 = vital (suporte à vida) ... 1 = adiável. Com/h = trocas de dados por hora.
+
+MATRIZ DE ADJACÊNCIA (1 = existe cabo; simétrica)
+                USIN  ENER  CONT  HABI  OXIG  MEDI  AGRI  LABO  COMU  PROC
+USINA              0     1     0     0     0     0     0     0     0     1
+ENERGIA            1     0     1     1     1     0     0     0     0     0
+CONTROLE           0     1     0     1     0     0     0     1     1     0
+HABITACAO          0     1     1     0     1     1     0     0     0     0
+OXIGENIO           0     1     0     1     0     0     1     0     0     0
+MEDICO             0     0     0     1     0     0     0     0     0     0
+AGRICULTURA        0     0     0     0     1     0     0     0     0     1
+LABORATORIO        0     0     1     0     0     0     0     0     0     1
+COMUNICACAO        0     0     1     0     0     0     0     0     0     0
+PROCESSAMENTO      1     0     0     0     0     0     1     1     0     0
+
+MATRIZ DE PESOS — DISTÂNCIA em metros (0 = sem cabo)
+                USIN  ENER  CONT  HABI  OXIG  MEDI  AGRI  LABO  COMU  PROC
+USINA              0   120     0     0     0     0     0     0     0   200
+ENERGIA          120     0    80   150    90     0     0     0     0     0
+CONTROLE           0    80     0    60     0     0     0   110    70     0
+HABITACAO          0   150    60     0    70    40     0     0     0     0
+OXIGENIO           0    90     0    70     0     0   100     0     0     0
+MEDICO             0     0     0    40     0     0     0     0     0     0
+AGRICULTURA        0     0     0     0   100     0     0     0     0   130
+LABORATORIO        0     0   110     0     0     0     0     0     0   160
+COMUNICACAO        0     0    70     0     0     0     0     0     0     0
+PROCESSAMENTO    200     0     0     0     0     0   130   160     0     0
+
+LISTA DE ADJACÊNCIA (vizinho: distância m | perda % | latência ms)
+  USINA          grau 2: ENERGIA (120 m | 1.0 % | 4 ms), PROCESSAMENTO (200 m | 2.4 % | 7 ms)
+  ENERGIA        grau 4: USINA (120 m | 1.0 % | 4 ms), CONTROLE (80 m | 0.8 % | 2 ms), OXIGENIO (90 m | 1.0 % | 5 ms), HABITACAO (150 m | 1.2 % | 6 ms)
+  CONTROLE       grau 4: ENERGIA (80 m | 0.8 % | 2 ms), HABITACAO (60 m | 0.7 % | 2 ms), COMUNICACAO (70 m | 0.9 % | 1 ms), LABORATORIO (110 m | 1.5 % | 3 ms)
+  HABITACAO      grau 4: ENERGIA (150 m | 1.2 % | 6 ms), CONTROLE (60 m | 0.7 % | 2 ms), MEDICO (40 m | 0.4 % | 2 ms), OXIGENIO (70 m | 0.9 % | 4 ms)
+  OXIGENIO       grau 3: ENERGIA (90 m | 1.0 % | 5 ms), HABITACAO (70 m | 0.9 % | 4 ms), AGRICULTURA (100 m | 1.3 % | 6 ms)
+  MEDICO         grau 1: HABITACAO (40 m | 0.4 % | 2 ms)
+  AGRICULTURA    grau 2: OXIGENIO (100 m | 1.3 % | 6 ms), PROCESSAMENTO (130 m | 1.8 % | 8 ms)
+  LABORATORIO    grau 2: CONTROLE (110 m | 1.5 % | 3 ms), PROCESSAMENTO (160 m | 2.0 % | 5 ms)
+  COMUNICACAO    grau 1: CONTROLE (70 m | 0.9 % | 1 ms)
+  PROCESSAMENTO  grau 3: USINA (200 m | 2.4 % | 7 ms), AGRICULTURA (130 m | 1.8 % | 8 ms), LABORATORIO (160 m | 2.0 % | 5 ms)
+
+  [Enter] para voltar ao menu...>>> 
+
+========================================================================
+  SIGIC — Sistema Inteligente de Gerenciamento da Infraestrutura da Colônia
+========================================================================
+   1. Visualizar a rede (módulos, matrizes e lista de adjacência)
+   2. Consultar um módulo
+   3. Rota ótima entre módulos (Dijkstra)
+   4. Enviar energia ao Suporte Médico (exemplo do enunciado)
+   5. Explorar a rede (BFS, DFS e componentes)
+   6. Conexões críticas
+   7. Eficiência da distribuição e balanço de energia
+   8. Simular manutenção de um módulo
+   9. Simular tempestade de poeira (racionamento por prioridade)
+  10. Modelo matemático: divisão ótima de energia
+  11. Alterar o status de um módulo
+  12. Ver e salvar o log de decisões
+   0. Sair
+
+  Escolha uma opção: >>> 2
+
+     1. Usina Solar
+     2. Armazenamento de Energia
+     3. Centro de Controle
+     4. Habitação
+     5. Produção de Oxigênio
+     6. Suporte Médico
+     7. Agricultura
+     8. Laboratório Científico
+     9. Comunicação
+    10. Processamento de Recursos
+  Qual módulo? >>> 6
+
+========================================================================
+  MÓDULO: Suporte Médico (MEDICO)
+========================================================================
+  Tipo: suporte à vida
+  Consumo: 12 kW | Geração: 0 kW | Armazenamento: 20 kWh
+  Prioridade: 5 (VITAL)
+  Comunicação: 18 trocas/h | Status: ativo
+  Conexões (grau 1):
+    - Habitação: 40 m, 0.4 % de perda, 2 ms
+  Energia chega por: Armazenamento de Energia -> Habitação -> Suporte Médico (eficiência 98.40 %)
+
+  [Enter] para voltar ao menu...>>> 
+
+========================================================================
+  SIGIC — Sistema Inteligente de Gerenciamento da Infraestrutura da Colônia
+========================================================================
+   1. Visualizar a rede (módulos, matrizes e lista de adjacência)
+   2. Consultar um módulo
+   3. Rota ótima entre módulos (Dijkstra)
+   4. Enviar energia ao Suporte Médico (exemplo do enunciado)
+   5. Explorar a rede (BFS, DFS e componentes)
+   6. Conexões críticas
+   7. Eficiência da distribuição e balanço de energia
+   8. Simular manutenção de um módulo
+   9. Simular tempestade de poeira (racionamento por prioridade)
+  10. Modelo matemático: divisão ótima de energia
+  11. Alterar o status de um módulo
+  12. Ver e salvar o log de decisões
+   0. Sair
+
+  Escolha uma opção: >>> 4
+
+========================================================================
+  ROTAS ÓTIMAS (DIJKSTRA): Armazenamento de Energia -> Suporte Médico
+========================================================================
+
+  Por DISTANCIA (m): Armazenamento de Energia -> Centro de Controle -> Habitação -> Suporte Médico
+    Custo no critério: 180 m | 3 conexões
+    Esta rota tem: 180 m, 1.9 % de perda, 6 ms
+
+  Por PERDA (%): Armazenamento de Energia -> Habitação -> Suporte Médico
+    Custo no critério: 1.6 % | 2 conexões
+    Esta rota tem: 190 m, 1.6 % de perda, 8 ms
+
+  Por LATENCIA (ms): Armazenamento de Energia -> Centro de Controle -> Habitação -> Suporte Médico
+    Custo no critério: 6 ms | 3 conexões
+    Esta rota tem: 180 m, 1.9 % de perda, 6 ms
+
+  Leitura: cada critério otimiza uma coisa. Energia segue a rota de menor PERDA;
+  dados seguem a de menor LATÊNCIA; obras e manutenção olham a DISTÂNCIA.
+
+  [Enter] para voltar ao menu...>>> 
+
+========================================================================
+  SIGIC — Sistema Inteligente de Gerenciamento da Infraestrutura da Colônia
+========================================================================
+   1. Visualizar a rede (módulos, matrizes e lista de adjacência)
+   2. Consultar um módulo
+   3. Rota ótima entre módulos (Dijkstra)
+   4. Enviar energia ao Suporte Médico (exemplo do enunciado)
+   5. Explorar a rede (BFS, DFS e componentes)
+   6. Conexões críticas
+   7. Eficiência da distribuição e balanço de energia
+   8. Simular manutenção de um módulo
+   9. Simular tempestade de poeira (racionamento por prioridade)
+  10. Modelo matemático: divisão ótima de energia
+  11. Alterar o status de um módulo
+  12. Ver e salvar o log de decisões
+   0. Sair
+
+  Escolha uma opção: >>> 3
+
+     1. Usina Solar
+     2. Armazenamento de Energia
+     3. Centro de Controle
+     4. Habitação
+     5. Produção de Oxigênio
+     6. Suporte Médico
+     7. Agricultura
+     8. Laboratório Científico
+     9. Comunicação
+    10. Processamento de Recursos
+  Origem: >>> 1
+
+     1. Usina Solar
+     2. Armazenamento de Energia
+     3. Centro de Controle
+     4. Habitação
+     5. Produção de Oxigênio
+     6. Suporte Médico
+     7. Agricultura
+     8. Laboratório Científico
+     9. Comunicação
+    10. Processamento de Recursos
+  Destino: >>> 9
+
+========================================================================
+  ROTAS ÓTIMAS (DIJKSTRA): Usina Solar -> Comunicação
+========================================================================
+
+  Por DISTANCIA (m): Usina Solar -> Armazenamento de Energia -> Centro de Controle -> Comunicação
+    Custo no critério: 270 m | 3 conexões
+    Esta rota tem: 270 m, 2.7 % de perda, 7 ms
+
+  Por PERDA (%): Usina Solar -> Armazenamento de Energia -> Centro de Controle -> Comunicação
+    Custo no critério: 2.7 % | 3 conexões
+    Esta rota tem: 270 m, 2.7 % de perda, 7 ms
+
+  Por LATENCIA (ms): Usina Solar -> Armazenamento de Energia -> Centro de Controle -> Comunicação
+    Custo no critério: 7 ms | 3 conexões
+    Esta rota tem: 270 m, 2.7 % de perda, 7 ms
+
+  Leitura: cada critério otimiza uma coisa. Energia segue a rota de menor PERDA;
+  dados seguem a de menor LATÊNCIA; obras e manutenção olham a DISTÂNCIA.
+
+  [Enter] para voltar ao menu...>>> 
+
+========================================================================
+  SIGIC — Sistema Inteligente de Gerenciamento da Infraestrutura da Colônia
+========================================================================
+   1. Visualizar a rede (módulos, matrizes e lista de adjacência)
+   2. Consultar um módulo
+   3. Rota ótima entre módulos (Dijkstra)
+   4. Enviar energia ao Suporte Médico (exemplo do enunciado)
+   5. Explorar a rede (BFS, DFS e componentes)
+   6. Conexões críticas
+   7. Eficiência da distribuição e balanço de energia
+   8. Simular manutenção de um módulo
+   9. Simular tempestade de poeira (racionamento por prioridade)
+  10. Modelo matemático: divisão ótima de energia
+  11. Alterar o status de um módulo
+  12. Ver e salvar o log de decisões
+   0. Sair
+
+  Escolha uma opção: >>> 5
+
+     1. Usina Solar
+     2. Armazenamento de Energia
+     3. Centro de Controle
+     4. Habitação
+     5. Produção de Oxigênio
+     6. Suporte Médico
+     7. Agricultura
+     8. Laboratório Científico
+     9. Comunicação
+    10. Processamento de Recursos
+  Começar por qual módulo? >>> 3
+
+========================================================================
+  EXPLORAÇÃO DA REDE A PARTIR DE: Centro de Controle
+========================================================================
+  BFS (busca em largura) — módulos por número de conexões de distância:
+    0 salto(s): Centro de Controle
+    1 salto(s): Armazenamento de Energia, Habitação, Comunicação, Laboratório Científico
+    2 salto(s): Usina Solar, Produção de Oxigênio, Suporte Médico, Processamento de Recursos
+    3 salto(s): Agricultura
+
+  DFS (busca em profundidade) — ordem de visita:
+    Centro de Controle -> Armazenamento de Energia -> Usina Solar -> Processamento de Recursos -> Agricultura -> Produção de Oxigênio -> Habitação -> Suporte Médico -> Laboratório Científico -> Comunicação
+
+  Componentes conexas: 1 (rede inteira conectada)
+
+  [Enter] para voltar ao menu...>>> 
+
+========================================================================
+  SIGIC — Sistema Inteligente de Gerenciamento da Infraestrutura da Colônia
+========================================================================
+   1. Visualizar a rede (módulos, matrizes e lista de adjacência)
+   2. Consultar um módulo
+   3. Rota ótima entre módulos (Dijkstra)
+   4. Enviar energia ao Suporte Médico (exemplo do enunciado)
+   5. Explorar a rede (BFS, DFS e componentes)
+   6. Conexões críticas
+   7. Eficiência da distribuição e balanço de energia
+   8. Simular manutenção de um módulo
+   9. Simular tempestade de poeira (racionamento por prioridade)
+  10. Modelo matemático: divisão ótima de energia
+  11. Alterar o status de um módulo
+  12. Ver e salvar o log de decisões
+   0. Sair
+
+  Escolha uma opção: >>> 6
+
+========================================================================
+  CONEXÕES CRÍTICAS (remover e testar com BFS)
+========================================================================
+  Módulos cuja parada parte a rede:
+    - Centro de Controle: isola Comunicação
+    - Habitação: isola Suporte Médico
+  Cabos cujo corte parte a rede:
+    - Centro de Controle — Comunicação
+    - Habitação — Suporte Médico
+
+  Recomendação: instalar um cabo redundante para cada ponta isolada,
+  começando pelos módulos vitais (ver opção de expansão na documentação).
+
+  [Enter] para voltar ao menu...>>> 
+
+========================================================================
+  SIGIC — Sistema Inteligente de Gerenciamento da Infraestrutura da Colônia
+========================================================================
+   1. Visualizar a rede (módulos, matrizes e lista de adjacência)
+   2. Consultar um módulo
+   3. Rota ótima entre módulos (Dijkstra)
+   4. Enviar energia ao Suporte Médico (exemplo do enunciado)
+   5. Explorar a rede (BFS, DFS e componentes)
+   6. Conexões críticas
+   7. Eficiência da distribuição e balanço de energia
+   8. Simular manutenção de um módulo
+   9. Simular tempestade de poeira (racionamento por prioridade)
+  10. Modelo matemático: divisão ótima de energia
+  11. Alterar o status de um módulo
+  12. Ver e salvar o log de decisões
+   0. Sair
+
+  Escolha uma opção: >>> 7
+
+========================================================================
+  EFICIÊNCIA DA DISTRIBUIÇÃO DE ENERGIA (a partir do Armazenamento)
+========================================================================
+  Módulo                       Consumo  Eficiência      Perda
+  Usina Solar                     8 kW     99.00 %   0.081 kW
+  Centro de Controle             18 kW     99.20 %   0.145 kW
+  Habitação                      25 kW     98.80 %   0.304 kW
+  Produção de Oxigênio           22 kW     99.00 %   0.222 kW
+  Suporte Médico                 12 kW     98.40 %   0.195 kW
+  Agricultura                    20 kW     97.71 %   0.468 kW
+  Laboratório Científico         16 kW     97.71 %   0.375 kW
+  Comunicação                    10 kW     98.31 %   0.172 kW
+  Processamento de Recursos      28 kW     96.62 %   0.978 kW
+
+  Rota de menor PERDA (SIGIC):  perda total 2.940 kW, eficiência 98.18 %
+  Rota de menor CABO:           perda total 3.052 kW, eficiência 98.12 %
+  Economia do roteamento otimizado: 0.112 kW (2.69 kWh por dia)
+
+  Balanço: geração 150.0 kW × demanda 165.9 kW -> saldo -15.9 kW
+  A bateria (420 kWh) cobre o déficit por 26.3 h.
+
+  [Enter] para voltar ao menu...>>> 
+
+========================================================================
+  SIGIC — Sistema Inteligente de Gerenciamento da Infraestrutura da Colônia
+========================================================================
+   1. Visualizar a rede (módulos, matrizes e lista de adjacência)
+   2. Consultar um módulo
+   3. Rota ótima entre módulos (Dijkstra)
+   4. Enviar energia ao Suporte Médico (exemplo do enunciado)
+   5. Explorar a rede (BFS, DFS e componentes)
+   6. Conexões críticas
+   7. Eficiência da distribuição e balanço de energia
+   8. Simular manutenção de um módulo
+   9. Simular tempestade de poeira (racionamento por prioridade)
+  10. Modelo matemático: divisão ótima de energia
+  11. Alterar o status de um módulo
+  12. Ver e salvar o log de decisões
+   0. Sair
+
+  Escolha uma opção: >>> 8
+
+     1. Usina Solar
+     2. Armazenamento de Energia
+     3. Centro de Controle
+     4. Habitação
+     5. Produção de Oxigênio
+     6. Suporte Médico
+     7. Agricultura
+     8. Laboratório Científico
+     9. Comunicação
+    10. Processamento de Recursos
+  Qual módulo entra em manutenção? >>> 4
+
+========================================================================
+  SIMULAÇÃO: Habitação EM MANUTENÇÃO
+========================================================================
+  FICAM SEM ENERGIA: Suporte Médico
+  BLOQUEIO DE GOVERNANÇA: Suporte Médico é vital. Antes desta manutenção,
+  instalar cabo provisório (regra: nenhuma manutenção deixa módulo vital sem energia).
+  Perda na distribuição: 2.940 kW -> 2.441 kW
+
+  [Enter] para voltar ao menu...>>> 
+
+========================================================================
+  SIGIC — Sistema Inteligente de Gerenciamento da Infraestrutura da Colônia
+========================================================================
+   1. Visualizar a rede (módulos, matrizes e lista de adjacência)
+   2. Consultar um módulo
+   3. Rota ótima entre módulos (Dijkstra)
+   4. Enviar energia ao Suporte Médico (exemplo do enunciado)
+   5. Explorar a rede (BFS, DFS e componentes)
+   6. Conexões críticas
+   7. Eficiência da distribuição e balanço de energia
+   8. Simular manutenção de um módulo
+   9. Simular tempestade de poeira (racionamento por prioridade)
+  10. Modelo matemático: divisão ótima de energia
+  11. Alterar o status de um módulo
+  12. Ver e salvar o log de decisões
+   0. Sair
+
+  Escolha uma opção: >>> 8
+
+     1. Usina Solar
+     2. Armazenamento de Energia
+     3. Centro de Controle
+     4. Habitação
+     5. Produção de Oxigênio
+     6. Suporte Médico
+     7. Agricultura
+     8. Laboratório Científico
+     9. Comunicação
+    10. Processamento de Recursos
+  Qual módulo entra em manutenção? >>> 5
+
+========================================================================
+  SIMULAÇÃO: Produção de Oxigênio EM MANUTENÇÃO
+========================================================================
+  Nenhum módulo fica sem energia: a rede tem caminho alternativo.
+  Rota desviada para Agricultura:
+    antes:  Armazenamento de Energia -> Produção de Oxigênio -> Agricultura
+    depois: Armazenamento de Energia -> Usina Solar -> Processamento de Recursos -> Agricultura
+  Perda na distribuição: 2.940 kW -> 3.327 kW
+
+  [Enter] para voltar ao menu...>>> 
+
+========================================================================
+  SIGIC — Sistema Inteligente de Gerenciamento da Infraestrutura da Colônia
+========================================================================
+   1. Visualizar a rede (módulos, matrizes e lista de adjacência)
+   2. Consultar um módulo
+   3. Rota ótima entre módulos (Dijkstra)
+   4. Enviar energia ao Suporte Médico (exemplo do enunciado)
+   5. Explorar a rede (BFS, DFS e componentes)
+   6. Conexões críticas
+   7. Eficiência da distribuição e balanço de energia
+   8. Simular manutenção de um módulo
+   9. Simular tempestade de poeira (racionamento por prioridade)
+  10. Modelo matemático: divisão ótima de energia
+  11. Alterar o status de um módulo
+  12. Ver e salvar o log de decisões
+   0. Sair
+
+  Escolha uma opção: >>> 9
+  Geração durante a tempestade (% do normal, 0 a 100): >>> 50
+  Duração (horas, 1 a 240): >>> 12
+
+========================================================================
+  SIMULAÇÃO: GERAÇÃO A 50 % POR 12 h
+========================================================================
+  Sem ação: geração 75.0 kW, demanda 165.9 kW, autonomia 4.6 h
+  -> Desligar Processamento de Recursos (prioridade 2)  [Regra 2: menor prioridade primeiro; empate -> maior consumo]
+  -> Desligar Laboratório Científico (prioridade 2)  [Regra 2: menor prioridade primeiro; empate -> maior consumo]
+  -> Desligar Agricultura (prioridade 3)  [Regra 2: menor prioridade primeiro; empate -> maior consumo]
+  Depois: demanda 100.1 kW, saldo -25.1 kW, autonomia 16.7 h
+  Aplicar este plano na colônia? (s/n): >>> n
+
+  [Enter] para voltar ao menu...>>> 
+
+========================================================================
+  SIGIC — Sistema Inteligente de Gerenciamento da Infraestrutura da Colônia
+========================================================================
+   1. Visualizar a rede (módulos, matrizes e lista de adjacência)
+   2. Consultar um módulo
+   3. Rota ótima entre módulos (Dijkstra)
+   4. Enviar energia ao Suporte Médico (exemplo do enunciado)
+   5. Explorar a rede (BFS, DFS e componentes)
+   6. Conexões críticas
+   7. Eficiência da distribuição e balanço de energia
+   8. Simular manutenção de um módulo
+   9. Simular tempestade de poeira (racionamento por prioridade)
+  10. Modelo matemático: divisão ótima de energia
+  11. Alterar o status de um módulo
+  12. Ver e salvar o log de decisões
+   0. Sair
+
+  Escolha uma opção: >>> 9
+  Geração durante a tempestade (% do normal, 0 a 100): >>> 30
+  Duração (horas, 1 a 240): >>> 24
+
+========================================================================
+  SIMULAÇÃO: GERAÇÃO A 30 % POR 24 h
+========================================================================
+  Sem ação: geração 45.0 kW, demanda 165.9 kW, autonomia 3.5 h
+  -> Desligar Processamento de Recursos (prioridade 2)  [Regra 2: menor prioridade primeiro; empate -> maior consumo]
+  -> Desligar Laboratório Científico (prioridade 2)  [Regra 2: menor prioridade primeiro; empate -> maior consumo]
+  -> Desligar Agricultura (prioridade 3)  [Regra 2: menor prioridade primeiro; empate -> maior consumo]
+  -> Desligar Comunicação (prioridade 4)  [Regra 2: menor prioridade primeiro; empate -> maior consumo]
+  -> ALERTA CRÍTICO: só restam módulos vitais e a energia não basta  [Regra 4: decisão sobre suporte à vida é humana]
+  Depois: demanda 89.9 kW, saldo -44.9 kW, autonomia 9.3 h
+  SITUAÇÃO CRÍTICA: só restam módulos vitais. Decisão humana necessária
+  (ex.: reduzir consumo dentro dos módulos vitais ou acionar reserva de emergência).
+  Aplicar este plano na colônia? (s/n): >>> s
+  Plano aplicado. Módulos desligados ficam com status 'manutencao'.
+
+  [Enter] para voltar ao menu...>>> 
+
+========================================================================
+  SIGIC — Sistema Inteligente de Gerenciamento da Infraestrutura da Colônia
+========================================================================
+   1. Visualizar a rede (módulos, matrizes e lista de adjacência)
+   2. Consultar um módulo
+   3. Rota ótima entre módulos (Dijkstra)
+   4. Enviar energia ao Suporte Médico (exemplo do enunciado)
+   5. Explorar a rede (BFS, DFS e componentes)
+   6. Conexões críticas
+   7. Eficiência da distribuição e balanço de energia
+   8. Simular manutenção de um módulo
+   9. Simular tempestade de poeira (racionamento por prioridade)
+  10. Modelo matemático: divisão ótima de energia
+  11. Alterar o status de um módulo
+  12. Ver e salvar o log de decisões
+   0. Sair
+
+  Escolha uma opção: >>> 10
+
+     1. Usina Solar
+     2. Armazenamento de Energia
+     3. Centro de Controle
+     4. Habitação
+     5. Produção de Oxigênio
+     6. Suporte Médico
+     7. Agricultura
+     8. Laboratório Científico
+     9. Comunicação
+    10. Processamento de Recursos
+  Destino da energia: >>> 4
+  Potência a enviar (kW, 1 a 200): >>> 25
+
+========================================================================
+  MODELO: DIVISÃO ÓTIMA DE ENERGIA ATÉ HABITAÇÃO
+========================================================================
+  Rota 1: Armazenamento de Energia -> Habitação  (k1 = 0.000480 /kW)
+  Rota 2: Armazenamento de Energia -> Centro de Controle -> Habitação  (k2 = 0.000600 /kW)
+
+  L(x) = k1·(x·P)² + k2·((1-x)·P)²   com P = 25.0 kW e x = fração pela rota 1
+  L'(x) = 2·P²·(k1·x - k2·(1-x)) = 0   ->   x* = k2 / (k1 + k2)
+
+  x* pela fórmula:              55.56 % pela rota 1
+  x* pelo gradiente descendente: 55.56 % (61 iterações, η = 0.2)
+  L'(x*) numérica = 0.00e+00 (zero: ponto crítico)
+  L''(x*) = 1.3500 > 0 -> MÍNIMO (curva convexa)
+
+  Primeiros passos do gradiente (x(t+1) = x(t) - η·L'(x(t))):
+    t = 0   x = 1.0000   L(x) = 0.3000 kW
+    t = 1   x = 0.8800   L(x) = 0.2377 kW
+    t = 2   x = 0.7924   L(x) = 0.2045 kW
+    t = 3   x = 0.7285   L(x) = 0.1868 kW
+    t = 4   x = 0.6818   L(x) = 0.1774 kW
+    t = 5   x = 0.6477   L(x) = 0.1724 kW
+
+  Tudo pela rota 1: 0.3000 kW perdidos
+  Tudo pela rota 2: 0.3750 kW perdidos
+  Divisão ótima:    0.1667 kW perdidos  -> economia de 44.4 %
+  Perda marginal: cada kW a mais custa 0.0133 kW de perda (dobrar a carga quadruplica a perda).
+
+  [Enter] para voltar ao menu...>>> 
+
+========================================================================
+  SIGIC — Sistema Inteligente de Gerenciamento da Infraestrutura da Colônia
+========================================================================
+   1. Visualizar a rede (módulos, matrizes e lista de adjacência)
+   2. Consultar um módulo
+   3. Rota ótima entre módulos (Dijkstra)
+   4. Enviar energia ao Suporte Médico (exemplo do enunciado)
+   5. Explorar a rede (BFS, DFS e componentes)
+   6. Conexões críticas
+   7. Eficiência da distribuição e balanço de energia
+   8. Simular manutenção de um módulo
+   9. Simular tempestade de poeira (racionamento por prioridade)
+  10. Modelo matemático: divisão ótima de energia
+  11. Alterar o status de um módulo
+  12. Ver e salvar o log de decisões
+   0. Sair
+
+  Escolha uma opção: >>> 10
+
+     1. Usina Solar
+     2. Armazenamento de Energia
+     3. Centro de Controle
+     4. Habitação
+     5. Produção de Oxigênio
+     6. Suporte Médico
+     7. Agricultura
+     8. Laboratório Científico
+     9. Comunicação
+    10. Processamento de Recursos
+  Destino da energia: >>> 6
+  Potência a enviar (kW, 1 a 200): >>> 12
+
+========================================================================
+  MODELO: DIVISÃO ÓTIMA DE ENERGIA ATÉ SUPORTE MÉDICO
+========================================================================
+  Não existe segunda rota independente: o destino depende de um único caminho
+  (Armazenamento de Energia -> Habitação -> Suporte Médico). Ponto crítico: ver a opção de conexões críticas.
+
+  [Enter] para voltar ao menu...>>> 
+
+========================================================================
+  SIGIC — Sistema Inteligente de Gerenciamento da Infraestrutura da Colônia
+========================================================================
+   1. Visualizar a rede (módulos, matrizes e lista de adjacência)
+   2. Consultar um módulo
+   3. Rota ótima entre módulos (Dijkstra)
+   4. Enviar energia ao Suporte Médico (exemplo do enunciado)
+   5. Explorar a rede (BFS, DFS e componentes)
+   6. Conexões críticas
+   7. Eficiência da distribuição e balanço de energia
+   8. Simular manutenção de um módulo
+   9. Simular tempestade de poeira (racionamento por prioridade)
+  10. Modelo matemático: divisão ótima de energia
+  11. Alterar o status de um módulo
+  12. Ver e salvar o log de decisões
+   0. Sair
+
+  Escolha uma opção: >>> 11
+
+     1. Usina Solar
+     2. Armazenamento de Energia
+     3. Centro de Controle
+     4. Habitação
+     5. Produção de Oxigênio
+     6. Suporte Médico
+     7. Agricultura
+     8. Laboratório Científico
+     9. Comunicação
+    10. Processamento de Recursos
+  Qual módulo? >>> 8
+    1. ativo
+    2. manutencao
+    3. alerta
+  Novo status: >>> 2
+  Laboratório Científico agora está 'manutencao'.
+
+  [Enter] para voltar ao menu...>>> 
+
+========================================================================
+  SIGIC — Sistema Inteligente de Gerenciamento da Infraestrutura da Colônia
+========================================================================
+   1. Visualizar a rede (módulos, matrizes e lista de adjacência)
+   2. Consultar um módulo
+   3. Rota ótima entre módulos (Dijkstra)
+   4. Enviar energia ao Suporte Médico (exemplo do enunciado)
+   5. Explorar a rede (BFS, DFS e componentes)
+   6. Conexões críticas
+   7. Eficiência da distribuição e balanço de energia
+   8. Simular manutenção de um módulo
+   9. Simular tempestade de poeira (racionamento por prioridade)
+  10. Modelo matemático: divisão ótima de energia
+  11. Alterar o status de um módulo
+  12. Ver e salvar o log de decisões
+   0. Sair
+
+  Escolha uma opção: >>> 12
+
+========================================================================
+  LOG DE DECISÕES (governança)
+========================================================================
+  1. Desligar Processamento de Recursos (prioridade 2)  [Regra 2: menor prioridade primeiro; empate -> maior consumo]
+  2. Desligar Laboratório Científico (prioridade 2)  [Regra 2: menor prioridade primeiro; empate -> maior consumo]
+  3. Desligar Agricultura (prioridade 3)  [Regra 2: menor prioridade primeiro; empate -> maior consumo]
+  4. Desligar Comunicação (prioridade 4)  [Regra 2: menor prioridade primeiro; empate -> maior consumo]
+  5. ALERTA CRÍTICO: só restam módulos vitais e a energia não basta  [Regra 4: decisão sobre suporte à vida é humana]
+  6. Plano de racionamento aplicado  [Confirmado pelo operador humano]
+  7. Laboratório Científico -> manutencao  [Alteração manual do operador]
+  Salvar em arquivos_auxiliares/log_decisoes.txt? (s/n): >>> n
+
+  [Enter] para voltar ao menu...>>> 
+
+========================================================================
+  SIGIC — Sistema Inteligente de Gerenciamento da Infraestrutura da Colônia
+========================================================================
+   1. Visualizar a rede (módulos, matrizes e lista de adjacência)
+   2. Consultar um módulo
+   3. Rota ótima entre módulos (Dijkstra)
+   4. Enviar energia ao Suporte Médico (exemplo do enunciado)
+   5. Explorar a rede (BFS, DFS e componentes)
+   6. Conexões críticas
+   7. Eficiência da distribuição e balanço de energia
+   8. Simular manutenção de um módulo
+   9. Simular tempestade de poeira (racionamento por prioridade)
+  10. Modelo matemático: divisão ótima de energia
+  11. Alterar o status de um módulo
+  12. Ver e salvar o log de decisões
+   0. Sair
+
+  Escolha uma opção: >>> 99
+  Valor inválido. Digite um número de 0 a 12.
+
+  Escolha uma opção: >>> 0
+
+  SIGIC encerrado. A colônia segue monitorada.

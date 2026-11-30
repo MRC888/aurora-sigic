@@ -17,7 +17,11 @@ Organização do arquivo:
   3. Algoritmos de redes (BFS, DFS, componentes, Dijkstra)
   4. Análise operacional (pontos críticos, falhas, eficiência, racionamento)
   5. Modelagem matemática e otimização (perda Joule, derivadas, gradiente)
+  6. Telas de exibição (procedimentos que mostram os resultados)
+  7. Menu do terminal (entradas validadas e navegação)
 """
+
+import os  # biblioteca padrão: só para achar a pasta arquivos_auxiliares/
 
 # =============================================================================
 # 1. CONSTANTES E DADOS DA COLÔNIA
@@ -499,16 +503,16 @@ def mostrar_rota(rota):
     """Procedimento: imprime uma rota de forma legível."""
     criterio = rota["criterio"]
     if not rota["caminho"]:
-        print(f"\nSem caminho de {nome_do_modulo(rota['origem'])} até {nome_do_modulo(rota['destino'])}.")
+        print(f"\n  Sem caminho de {nome_do_modulo(rota['origem'])} até {nome_do_modulo(rota['destino'])}.")
         return
-    nomes = []
+    nomes_da_rota = []
     for sigla in rota["caminho"]:
-        nomes.append(nome_do_modulo(sigla))
+        nomes_da_rota.append(nome_do_modulo(sigla))
     custos = rota["custos_da_rota"]
-    print(f"\nROTA ÓTIMA por {criterio} ({UNIDADES[criterio]}): " + " -> ".join(nomes))
-    print(f"  Custo no critério: {round(rota['custo'], 2)} {UNIDADES[criterio]}"
+    print(f"\n  Por {criterio.upper()} ({UNIDADES[criterio]}): " + " -> ".join(nomes_da_rota))
+    print(f"    Custo no critério: {round(rota['custo'], 2)} {UNIDADES[criterio]}"
           f" | {len(rota['caminho']) - 1} conexões")
-    print(f"  Esta rota tem: {custos['distancia']} m, {custos['perda']} % de perda, {custos['latencia']} ms")
+    print(f"    Esta rota tem: {custos['distancia']} m, {custos['perda']} % de perda, {custos['latencia']} ms")
 
 
 # =============================================================================
@@ -912,14 +916,389 @@ def perda_marginal(resultado):
     return 2 * k_eq * resultado["potencia_kw"]
 
 
-if __name__ == "__main__":
-    # Demonstração provisória do M1 e M2 (o menu completo entra no M5).
-    colonia = criar_colonia()
-    mostrar_matriz(matriz_adjacencia(colonia), "MATRIZ DE ADJACÊNCIA (1 = conectado)")
-    mostrar_matriz(matriz_pesos(colonia, "distancia"), "MATRIZ DE DISTÂNCIAS (m; 0 = sem cabo)")
+# =============================================================================
+# 6. TELAS DE EXIBIÇÃO (procedimentos: só mostram, não calculam)
+# =============================================================================
+# Separar cálculo (seções 3 a 5) de exibição (seção 6) deixa cada função com
+# uma única tarefa: as funções de cálculo são testadas; as telas só imprimem.
+
+LINHA = "=" * 72
+PASTA_AUXILIAR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "arquivos_auxiliares")
+ARQUIVO_LOG = os.path.join(PASTA_AUXILIAR, "log_decisoes.txt")
+
+
+def titulo(texto):
+    """Procedimento: cabeçalho padrão das telas."""
+    print("\n" + LINHA)
+    print(f"  {texto}")
+    print(LINHA)
+
+
+def nomes(caminho):
+    """Função: transforma uma lista de siglas em 'Nome -> Nome -> ...'."""
+    lista = []
+    for sigla in caminho:
+        lista.append(nome_do_modulo(sigla))
+    return " -> ".join(lista)
+
+
+def tela_visao_geral(colonia):
+    """Procedimento: tabela com todos os módulos e o resumo da rede."""
+    titulo("REDE DA COLÔNIA AURORA SIGER — VISÃO GERAL")
+    print(f"  {'Nº':<3}{'Módulo':<27}{'Consumo':>8}{'Prior.':>7}{'Armaz.':>8}{'Com/h':>7}  Status")
+    numero = 1
+    for sigla in lista_de_siglas():
+        d = colonia["modulos"][sigla]
+        print(f"  {numero:<3}{nome_do_modulo(sigla):<27}{d['consumo_kw']:>6} kW{d['prioridade']:>5}"
+              f"{d['capacidade_kwh']:>5} kWh{d['comunicacao']:>5}  {d['status']}")
+        numero = numero + 1
+    print(f"\n  {len(colonia['modulos'])} módulos (vértices) e {len(colonia['conexoes'])} cabos (arestas)."
+          f" Bateria: {colonia['bateria_kwh']} kWh.")
+    print("  Prioridade: 5 = vital (suporte à vida) ... 1 = adiável. Com/h = trocas de dados por hora.")
+
+
+def tela_rede(colonia):
+    """Procedimento: as três representações do grafo."""
+    tela_visao_geral(colonia)
+    mostrar_matriz(matriz_adjacencia(colonia), "MATRIZ DE ADJACÊNCIA (1 = existe cabo; simétrica)")
+    mostrar_matriz(matriz_pesos(colonia, "distancia"), "MATRIZ DE PESOS — DISTÂNCIA em metros (0 = sem cabo)")
     mostrar_lista_adjacencia(colonia)
-    print("\nBFS a partir do Centro de Controle:", bfs(colonia, "CONTROLE")["ordem"])
-    print("DFS a partir do Centro de Controle:", dfs(colonia, "CONTROLE"))
-    print("Componentes conexas:", len(componentes_conexas(colonia)))
+
+
+def tela_modulo(colonia, sigla):
+    """Procedimento: ficha completa de um módulo."""
+    d = colonia["modulos"][sigla]
+    fixo = MODULOS_FIXOS[criar_indice()[sigla]]
+    titulo(f"MÓDULO: {fixo[1]} ({fixo[0]})")
+    print(f"  Tipo: {fixo[2]}")
+    print(f"  Consumo: {d['consumo_kw']} kW | Geração: {d['geracao_kw']} kW | Armazenamento: {d['capacidade_kwh']} kWh")
+    print(f"  Prioridade: {d['prioridade']} {'(VITAL)' if d['prioridade'] == PRIORIDADE_VITAL else ''}")
+    print(f"  Comunicação: {d['comunicacao']} trocas/h | Status: {d['status']}")
+    print(f"  Conexões (grau {grau(colonia, sigla)}):")
+    for vizinho in lista_adjacencia(colonia)[sigla]:
+        print(f"    - {nome_do_modulo(vizinho[0])}: {vizinho[1]} m, {vizinho[2]} % de perda, {vizinho[3]} ms")
+    operacional = colonia_operacional(colonia)
+    if sigla != FONTE_DISTRIBUICAO and sigla in operacional["modulos"]:
+        rota = rota_otima(operacional, FONTE_DISTRIBUICAO, sigla, "perda")
+        if rota["caminho"]:
+            print(f"  Energia chega por: {nomes(rota['caminho'])}"
+                  f" (eficiência {eficiencia_de_entrega(operacional, sigla) * 100:.2f} %)")
+    for critico in modulos_criticos(colonia):
+        if critico[0] == sigla:
+            print(f"  ATENÇÃO: módulo CRÍTICO. Se ele parar, isola: {nomes(critico[1][0])}")
+
+
+def tela_rota(colonia, origem, destino):
+    """Procedimento: rota ótima nos três critérios, lado a lado."""
+    titulo(f"ROTAS ÓTIMAS (DIJKSTRA): {nome_do_modulo(origem)} -> {nome_do_modulo(destino)}")
+    operacional = colonia_operacional(colonia)
+    if origem not in operacional["modulos"] or destino not in operacional["modulos"]:
+        print("  Origem ou destino está em manutenção: fora da rede no momento.")
+        return
     for criterio in CRITERIOS:
-        mostrar_rota(rota_otima(colonia, "ENERGIA", "MEDICO", criterio))
+        mostrar_rota(rota_otima(operacional, origem, destino, criterio))
+    print("\n  Leitura: cada critério otimiza uma coisa. Energia segue a rota de menor PERDA;")
+    print("  dados seguem a de menor LATÊNCIA; obras e manutenção olham a DISTÂNCIA.")
+
+
+def tela_exploracao(colonia, origem):
+    """Procedimento: BFS por camadas, DFS e componentes."""
+    operacional = colonia_operacional(colonia)
+    titulo(f"EXPLORAÇÃO DA REDE A PARTIR DE: {nome_do_modulo(origem)}")
+    resultado = bfs(operacional, origem)
+    print("  BFS (busca em largura) — módulos por número de conexões de distância:")
+    camada = 0
+    while True:
+        nesta = []
+        for sigla in resultado["ordem"]:
+            if resultado["saltos"][sigla] == camada:
+                nesta.append(nome_do_modulo(sigla))
+        if not nesta:
+            break
+        print(f"    {camada} salto(s): {', '.join(nesta)}")
+        camada = camada + 1
+    print("\n  DFS (busca em profundidade) — ordem de visita:")
+    print("    " + nomes(dfs(operacional, origem)))
+    componentes = componentes_conexas(operacional)
+    print(f"\n  Componentes conexas: {len(componentes)}"
+          f" ({'rede inteira conectada' if len(componentes) == 1 else 'há módulos ISOLADOS'})")
+    if len(componentes) > 1:
+        for grupo in componentes:
+            print("    - " + ", ".join(nome_do_modulo(s) for s in grupo))
+
+
+def tela_criticos(colonia):
+    """Procedimento: módulos e cabos críticos com a recomendação."""
+    titulo("CONEXÕES CRÍTICAS (remover e testar com BFS)")
+    operacional = colonia_operacional(colonia)
+    criticos = modulos_criticos(operacional)
+    pontes = conexoes_criticas(operacional)
+    if not criticos and not pontes:
+        print("  Nenhum ponto único de falha: a rede tem redundância completa.")
+        return
+    print("  Módulos cuja parada parte a rede:")
+    for sigla, isolados in criticos:
+        grupos = []
+        for grupo in isolados:
+            grupos.append(", ".join(nome_do_modulo(s) for s in grupo))
+        print(f"    - {nome_do_modulo(sigla)}: isola {' | '.join(grupos)}")
+    print("  Cabos cujo corte parte a rede:")
+    for a, b in pontes:
+        print(f"    - {nome_do_modulo(a)} — {nome_do_modulo(b)}")
+    print("\n  Recomendação: instalar um cabo redundante para cada ponta isolada,")
+    print("  começando pelos módulos vitais (ver opção de expansão na documentação).")
+
+
+def tela_eficiencia(colonia):
+    """Procedimento: perdas da distribuição, otimizada × por menor cabo."""
+    operacional = colonia_operacional(colonia)
+    otimizado = relatorio_eficiencia(operacional, "otimizado")
+    por_distancia = relatorio_eficiencia(operacional, "distancia")
+    titulo("EFICIÊNCIA DA DISTRIBUIÇÃO DE ENERGIA (a partir do Armazenamento)")
+    print(f"  {'Módulo':<27}{'Consumo':>9}{'Eficiência':>12}{'Perda':>11}")
+    for sigla, consumo, eficiencia, perda in otimizado["linhas"]:
+        if perda is None:
+            print(f"  {nome_do_modulo(sigla):<27}{consumo:>6} kW{'SEM ROTA':>12}")
+        else:
+            print(f"  {nome_do_modulo(sigla):<27}{consumo:>6} kW{eficiencia * 100:>10.2f} %{perda:>8.3f} kW")
+    economia = por_distancia["perda_kw"] - otimizado["perda_kw"]
+    print(f"\n  Rota de menor PERDA (SIGIC):  perda total {otimizado['perda_kw']:.3f} kW,"
+          f" eficiência {otimizado['eficiencia_global'] * 100:.2f} %")
+    print(f"  Rota de menor CABO:           perda total {por_distancia['perda_kw']:.3f} kW,"
+          f" eficiência {por_distancia['eficiencia_global'] * 100:.2f} %")
+    print(f"  Economia do roteamento otimizado: {economia:.3f} kW"
+          f" ({economia * 24:.2f} kWh por dia)")
+    balanco = balanco_energetico(colonia)
+    print(f"\n  Balanço: geração {balanco['geracao_kw']:.1f} kW × demanda {balanco['demanda_kw']:.1f} kW"
+          f" -> saldo {balanco['saldo_kw']:+.1f} kW")
+    if balanco["saldo_kw"] < 0:
+        print(f"  A bateria ({colonia['bateria_kwh']} kWh) cobre o déficit por {balanco['autonomia_h']:.1f} h.")
+
+
+def tela_manutencao(colonia, sigla):
+    """Procedimento: impacto de colocar um módulo em manutenção."""
+    resultado = simular_manutencao(colonia, sigla)
+    titulo(f"SIMULAÇÃO: {nome_do_modulo(sigla)} EM MANUTENÇÃO")
+    if resultado["sem_energia"]:
+        print("  FICAM SEM ENERGIA: " + ", ".join(nome_do_modulo(s) for s in resultado["sem_energia"]))
+        for afetado in resultado["sem_energia"]:
+            if colonia["modulos"][afetado]["prioridade"] == PRIORIDADE_VITAL:
+                print(f"  BLOQUEIO DE GOVERNANÇA: {nome_do_modulo(afetado)} é vital. Antes desta manutenção,")
+                print("  instalar cabo provisório (regra: nenhuma manutenção deixa módulo vital sem energia).")
+    else:
+        print("  Nenhum módulo fica sem energia: a rede tem caminho alternativo.")
+    for destino, antes, depois in resultado["rotas_alteradas"]:
+        print(f"  Rota desviada para {nome_do_modulo(destino)}:")
+        print(f"    antes:  {nomes(antes)}")
+        print(f"    depois: {nomes(depois)}")
+    print(f"  Perda na distribuição: {resultado['perda_antes_kw']:.3f} kW -> {resultado['perda_depois_kw']:.3f} kW")
+
+
+def tela_racionamento(colonia, fator, horas):
+    """Procedimento: plano de racionamento para um evento climático."""
+    plano = plano_de_racionamento(colonia, fator, horas)
+    antes = balanco_energetico(colonia, fator)
+    titulo(f"SIMULAÇÃO: GERAÇÃO A {fator * 100:.0f} % POR {horas} h")
+    autonomia_antes = "ilimitada" if antes["autonomia_h"] == INFINITO else f"{antes['autonomia_h']:.1f} h"
+    print(f"  Sem ação: geração {antes['geracao_kw']:.1f} kW, demanda {antes['demanda_kw']:.1f} kW,"
+          f" autonomia {autonomia_antes}")
+    if not plano["desligados"]:
+        print("  Nenhum desligamento necessário: a bateria cobre o período.")
+    for decisao, regra in plano["colonia"]["log"][len(colonia["log"]):]:
+        print(f"  -> {decisao}  [{regra}]")
+    final = plano["balanco"]
+    autonomia = "ilimitada (sobra energia)" if final["autonomia_h"] == INFINITO else f"{final['autonomia_h']:.1f} h"
+    print(f"  Depois: demanda {final['demanda_kw']:.1f} kW, saldo {final['saldo_kw']:+.1f} kW, autonomia {autonomia}")
+    if plano["critico"]:
+        print("  SITUAÇÃO CRÍTICA: só restam módulos vitais. Decisão humana necessária")
+        print("  (ex.: reduzir consumo dentro dos módulos vitais ou acionar reserva de emergência).")
+    return plano
+
+
+def tela_modelo(resultado, destino):
+    """Procedimento: modelo matemático com fórmula, derivadas e gradiente."""
+    titulo(f"MODELO: DIVISÃO ÓTIMA DE ENERGIA ATÉ {nome_do_modulo(destino).upper()}")
+    if not resultado["possivel"]:
+        print("  Não existe segunda rota independente: o destino depende de um único caminho")
+        print(f"  ({nomes(resultado['rota1'])}). Ponto crítico: ver a opção de conexões críticas.")
+        return
+    p = resultado["potencia_kw"]
+    print(f"  Rota 1: {nomes(resultado['rota1'])}  (k1 = {resultado['k1']:.6f} /kW)")
+    print(f"  Rota 2: {nomes(resultado['rota2'])}  (k2 = {resultado['k2']:.6f} /kW)")
+    print(f"\n  L(x) = k1·(x·P)² + k2·((1-x)·P)²   com P = {p} kW e x = fração pela rota 1")
+    print("  L'(x) = 2·P²·(k1·x - k2·(1-x)) = 0   ->   x* = k2 / (k1 + k2)")
+    print(f"\n  x* pela fórmula:              {resultado['x_analitico'] * 100:.2f} % pela rota 1")
+    print(f"  x* pelo gradiente descendente: {resultado['x_gradiente'] * 100:.2f} %"
+          f" ({len(resultado['iteracoes']) - 1} iterações, η = {TAXA_APRENDIZAGEM})")
+    print(f"  L'(x*) numérica = {resultado['derivada_no_otimo']:.2e} (zero: ponto crítico)")
+    print(f"  L''(x*) = {resultado['segunda_derivada']:.4f} > 0 -> MÍNIMO (curva convexa)")
+    print("\n  Primeiros passos do gradiente (x(t+1) = x(t) - η·L'(x(t))):")
+    for iteracao, x, perda in resultado["iteracoes"][:6]:
+        print(f"    t = {iteracao:<3} x = {x:.4f}   L(x) = {perda:.4f} kW")
+    print(f"\n  Tudo pela rota 1: {resultado['perda_so_rota1_kw']:.4f} kW perdidos")
+    print(f"  Tudo pela rota 2: {resultado['perda_so_rota2_kw']:.4f} kW perdidos")
+    print(f"  Divisão ótima:    {resultado['perda_otima_kw']:.4f} kW perdidos"
+          f"  -> economia de {resultado['economia_percentual']:.1f} %")
+    print(f"  Perda marginal: cada kW a mais custa {perda_marginal(resultado):.4f} kW de perda"
+          " (dobrar a carga quadruplica a perda).")
+
+
+def tela_log(colonia):
+    """Procedimento: decisões automáticas registradas (governança)."""
+    titulo("LOG DE DECISÕES (governança)")
+    if not colonia["log"]:
+        print("  Nenhuma decisão registrada nesta sessão.")
+        return
+    numero = 1
+    for decisao, regra in colonia["log"]:
+        print(f"  {numero}. {decisao}  [{regra}]")
+        numero = numero + 1
+
+
+def salvar_log(colonia):
+    """Função: grava o log em arquivos_auxiliares/log_decisoes.txt; devolve o caminho."""
+    if not os.path.isdir(PASTA_AUXILIAR):
+        os.makedirs(PASTA_AUXILIAR)
+    arquivo = open(ARQUIVO_LOG, "w", encoding="utf-8")
+    arquivo.write("SIGIC — log de decisões automáticas (decisão | regra aplicada)\n")
+    for decisao, regra in colonia["log"]:
+        arquivo.write(f"{decisao} | {regra}\n")
+    arquivo.close()
+    return ARQUIVO_LOG
+
+
+# =============================================================================
+# 7. MENU DO TERMINAL
+# =============================================================================
+
+def ler_inteiro(mensagem, minimo, maximo):
+    """Função: lê um número inteiro e repete até ele estar entre minimo e maximo."""
+    while True:
+        texto = input(mensagem).strip()
+        if texto.lstrip("-").isdigit() and minimo <= int(texto) <= maximo:
+            return int(texto)
+        print(f"  Valor inválido. Digite um número de {minimo} a {maximo}.")
+
+
+def ler_decimal(mensagem, minimo, maximo):
+    """Função: lê um número decimal (aceita vírgula) entre minimo e maximo."""
+    while True:
+        texto = input(mensagem).strip().replace(",", ".")
+        partes = texto.split(".")
+        if len(partes) <= 2 and all(parte.isdigit() for parte in partes if parte) and texto not in ("", "."):
+            valor = float(texto)
+            if minimo <= valor <= maximo:
+                return valor
+        print(f"  Valor inválido. Digite um número de {minimo} a {maximo}.")
+
+
+def escolher_modulo(mensagem):
+    """Função: mostra a lista numerada de módulos e devolve a sigla escolhida."""
+    siglas = lista_de_siglas()
+    print()
+    for i in range(len(siglas)):
+        print(f"    {i + 1:>2}. {nome_do_modulo(siglas[i])}")
+    return siglas[ler_inteiro(mensagem, 1, len(siglas)) - 1]
+
+
+def confirmar(mensagem):
+    """Função: pergunta sim/não; devolve True só para 's'."""
+    return input(mensagem).strip().lower() == "s"
+
+
+OPCOES_MENU = (
+    ("1", "Visualizar a rede (módulos, matrizes e lista de adjacência)"),
+    ("2", "Consultar um módulo"),
+    ("3", "Rota ótima entre módulos (Dijkstra)"),
+    ("4", "Enviar energia ao Suporte Médico (exemplo do enunciado)"),
+    ("5", "Explorar a rede (BFS, DFS e componentes)"),
+    ("6", "Conexões críticas"),
+    ("7", "Eficiência da distribuição e balanço de energia"),
+    ("8", "Simular manutenção de um módulo"),
+    ("9", "Simular tempestade de poeira (racionamento por prioridade)"),
+    ("10", "Modelo matemático: divisão ótima de energia"),
+    ("11", "Alterar o status de um módulo"),
+    ("12", "Ver e salvar o log de decisões"),
+    ("0", "Sair"),
+)
+
+
+def mostrar_menu():
+    """Procedimento: imprime o menu principal."""
+    titulo("SIGIC — Sistema Inteligente de Gerenciamento da Infraestrutura da Colônia")
+    for codigo, descricao in OPCOES_MENU:
+        print(f"  {codigo:>2}. {descricao}")
+
+
+def executar_opcao(colonia, opcao):
+    """Procedimento: executa a opção escolhida no menu."""
+    if opcao == 1:
+        tela_rede(colonia)
+    elif opcao == 2:
+        tela_modulo(colonia, escolher_modulo("  Qual módulo? "))
+    elif opcao == 3:
+        origem = escolher_modulo("  Origem: ")
+        destino = escolher_modulo("  Destino: ")
+        tela_rota(colonia, origem, destino)
+    elif opcao == 4:
+        tela_rota(colonia, FONTE_DISTRIBUICAO, "MEDICO")
+    elif opcao == 5:
+        tela_exploracao(colonia, escolher_modulo("  Começar por qual módulo? "))
+    elif opcao == 6:
+        tela_criticos(colonia)
+    elif opcao == 7:
+        tela_eficiencia(colonia)
+    elif opcao == 8:
+        tela_manutencao(colonia, escolher_modulo("  Qual módulo entra em manutenção? "))
+    elif opcao == 9:
+        percentual = ler_decimal("  Geração durante a tempestade (% do normal, 0 a 100): ", 0, 100)
+        horas = ler_inteiro("  Duração (horas, 1 a 240): ", 1, 240)
+        plano = tela_racionamento(colonia, percentual / 100, horas)
+        if plano["desligados"] and confirmar("  Aplicar este plano na colônia? (s/n): "):
+            for sigla in plano["desligados"]:
+                colonia["modulos"][sigla]["status"] = "manutencao"
+            colonia["log"] = plano["colonia"]["log"]
+            registrar_decisao(colonia, "Plano de racionamento aplicado", "Confirmado pelo operador humano")
+            print("  Plano aplicado. Módulos desligados ficam com status 'manutencao'.")
+    elif opcao == 10:
+        destino = escolher_modulo("  Destino da energia: ")
+        if destino == FONTE_DISTRIBUICAO:
+            print("  O destino precisa ser diferente do Armazenamento de Energia.")
+            return
+        potencia = ler_decimal("  Potência a enviar (kW, 1 a 200): ", 1, 200)
+        tela_modelo(otimizar_divisao(colonia, FONTE_DISTRIBUICAO, destino, potencia), destino)
+    elif opcao == 11:
+        sigla = escolher_modulo("  Qual módulo? ")
+        for i in range(len(STATUS_VALIDOS)):
+            print(f"    {i + 1}. {STATUS_VALIDOS[i]}")
+        novo = STATUS_VALIDOS[ler_inteiro("  Novo status: ", 1, len(STATUS_VALIDOS)) - 1]
+        colonia["modulos"][sigla]["status"] = novo
+        registrar_decisao(colonia, f"{nome_do_modulo(sigla)} -> {novo}", "Alteração manual do operador")
+        print(f"  {nome_do_modulo(sigla)} agora está '{novo}'.")
+    elif opcao == 12:
+        tela_log(colonia)
+        if colonia["log"] and confirmar("  Salvar em arquivos_auxiliares/log_decisoes.txt? (s/n): "):
+            print(f"  Log salvo em: {salvar_log(colonia)}")
+
+
+def main():
+    """Procedimento principal: valida os dados e roda o menu até o usuário sair."""
+    colonia = criar_colonia()
+    problemas = validar_colonia(colonia)
+    if problemas:
+        print("Dados da colônia inválidos:")
+        for problema in problemas:
+            print("  - " + problema)
+        return
+    while True:
+        mostrar_menu()
+        opcao = ler_inteiro("\n  Escolha uma opção: ", 0, len(OPCOES_MENU) - 1)
+        if opcao == 0:
+            print("\n  SIGIC encerrado. A colônia segue monitorada.")
+            break
+        executar_opcao(colonia, opcao)
+        input("\n  [Enter] para voltar ao menu...")
+
+
+if __name__ == "__main__":
+    main()
