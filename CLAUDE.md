@@ -20,5 +20,5 @@ Antes de trabalhar aqui, leia:
 Sexta-feira, 04/12/2026 (confirmar com Marcelo).
 
 ## Próximas tarefas
-- M7: `documentacao_complementar.pdf` + roteiro do vídeo (base: `docs/EXPLICACAO_DO_TRABALHO.md`).
-- Ao mudar qualquer dado: rodar os testes, `python3 arquivos_auxiliares/gerar_exemplos.py` e `python3 arquivos_auxiliares/gerar_diagrama.py`.
+- M8: gravar o vídeo (roteiro em `docs/ROTEIRO_VIDEO.md`), criar `link_video.txt` e montar o .zip.
+- Ao mudar qualquer dado: rodar os testes, `python3 arquivos_auxiliares/gerar_exemplos.py` e `python3 arquivos_auxiliares/gerar_diagrama.py` e `python3 arquivos_auxiliares/gerar_documentacao.py`.

@@ -69,7 +69,7 @@ def tipo_de(sigla):
 
 
 def svg_rede(colonia, escala=1.0, destaques=None, propostas=(), rotulos=True,
-             marcar_criticos=True, largura=980, altura=640):
+             marcar_criticos=True, largura=980, altura=680):
     """Monta o SVG da rede. destaques = lista de (caminho, cor, deslocamento)."""
     destaques = destaques or []
     criticos = [c[0] for c in sigic.modulos_criticos(colonia)] if marcar_criticos else []

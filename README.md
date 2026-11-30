@@ -51,7 +51,10 @@ A rota com menos cabo não é a que desperdiça menos energia. A saída completa
 | `arquivos_auxiliares/gerar_exemplos.py` | Script que gera o arquivo acima |
 | `rede_colonia.pdf` | Diagrama da rede (2 páginas): mapa com pesos, rotas, pontos críticos e expansão |
 | `arquivos_auxiliares/gerar_diagrama.py` | Gera o diagrama a partir dos dados do código (HTML + PDF via Chrome) |
+| `documentacao_complementar.pdf` | Documentação (10 páginas): infraestrutura, grafo, estruturas, algoritmos, modelo, ESG |
+| `arquivos_auxiliares/gerar_documentacao.py` | Gera a documentação a partir dos dados do código |
 | `docs/EXPLICACAO_DO_TRABALHO.md` | Enunciado explicado, algoritmo e texto humanizado |
+| `docs/ROTEIRO_VIDEO.md` | Roteiro do vídeo de 5 minutos |
 | `ROADMAP.md` | Plano, decisões e matriz requisito → evidência |
 
 ## Equipe

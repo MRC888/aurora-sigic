@@ -41,9 +41,8 @@ A colônia em Marte cresceu. Antes, cada módulo funcionava quase sozinho. Agora
 | Sustentabilidade e governança | 2,0 | ESG aplicado à colônia de verdade, não só citado |
 
 ### O que falta, em ordem
-1. **`documentacao_complementar.pdf`**: os textos que justificam a rede, as estruturas, o modelo matemático e o ESG. A base é este documento.
-2. **Roteiro do vídeo** (5 minutos) e a gravação.
-3. **Montar o .zip** e o `link_video.txt`.
+1. **Gravar o vídeo** com o roteiro em `docs/ROTEIRO_VIDEO.md` e publicar como "Não listado".
+2. **Montar o .zip** e o `link_video.txt`.
 
 ---
 
