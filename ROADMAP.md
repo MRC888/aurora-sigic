@@ -1,7 +1,7 @@
 # ROADMAP — SIGIC (Fase 4 · Aurora Siger)
 
 Plano do trabalho, aprovado bloco a bloco. Fonte do enunciado: Cap 1 da Fase 4.
-**Status:** plano aprovado por Marcelo em 30/11/2026. M0 a M7 prontos.
+**Status:** plano aprovado por Marcelo em 30/11/2026. M0 a M7 prontos. M9 (bônus) pronto em 02/12 na branch `douglas`, **aguardando validação da equipe**. Falta M8.
 
 ## Objetivo
 Um sistema em Python puro (`codigo_fonte.py`, com menu no terminal) que representa a colônia como um **grafo** e usa **BFS**, **DFS** e **Dijkstra** para achar rotas, encontrar pontos críticos e simular falhas. O sistema também traz um **modelo matemático** de perda de energia, otimizado com derivada, e uma camada de **governança ESG**.
@@ -30,7 +30,8 @@ Um sistema em Python puro (`codigo_fonte.py`, com menu no terminal) que represen
 | M5 | Menu no terminal + `exemplos_saida.txt` | **Feito (30/11):** 12 opções testadas de ponta a ponta, com entradas inválidas recusadas; exemplos gerados pelo menu real (`gerar_exemplos.py`) |
 | M6 | `rede_colonia.pdf` (diagrama) | **Feito (30/11):** 2 páginas geradas por `gerar_diagrama.py` a partir de `codigo_fonte.py`; inclui a expansão proposta (opção 13). 62 testes |
 | M7 | `documentacao_complementar.pdf` + roteiro do vídeo | **Feito (30/11):** PDF de 10 páginas gerado por `gerar_documentacao.py` com números do código; `docs/ROTEIRO_VIDEO.md` (8 blocos, ~4min50s, cobre os 7 itens obrigatórios) |
-| M8 | `.zip` final + `link_video.txt` | Checklist de entrega conferido |
+| M8 | `.zip` final + `link_video.txt` | ⏳ Falta: ok da equipe para o M9, merge `douglas` → `main`, `link_video.txt` (Alice) e `python3 arquivos_auxiliares/scripts/montar_entrega.py` |
+| M9 | Painel interativo (bônus) + organização das pastas | **Feito (02/12, branch `douglas`, aguardando validação):** `arquivos_auxiliares/painel/` (HTML, CSS e JS separados; Centro de Comando HUD com globo de Marte + 7 abas), dados gerados por `scripts/gerar_painel.py`; testes em `testes/`, scripts em `arquivos_auxiliares/scripts/`, CSS dos PDFs em `estilos_pdf/`. Conferido no Chrome (interações sem erro de JS, 375 px sem rolagem); PDFs e exemplos idênticos aos de antes; 62 testes |
 
 ## Matriz requisito → evidência
 (preenchida a cada marco)
@@ -43,8 +44,8 @@ Um sistema em Python puro (`codigo_fonte.py`, com menu no terminal) que represen
 | 1.4 Listas, matrizes, tuplas e dicionários justificados | `codigo_fonte.py` §1 e §2 (comentário de cada estrutura) | `TestRepresentacoes` |
 | 1.5 Fórmula, variáveis, análise qualitativa, relação com a colônia, otimização | `codigo_fonte.py` §5 (comentário da fórmula, `otimizar_divisao`, `gradiente_descendente`, `perda_marginal`); texto no M7 | `TestModeloMatematico` |
 | 1.6 Sustentabilidade e governança | §4 `plano_de_racionamento` (regras 1–4) e `registrar_decisao` (log); texto no M7 | `test_racionamento_nunca_desliga_vital`, `test_racionamento_sem_saida_gera_alerta_critico_no_log` |
-| 2.2 Menu, consultar módulos, Dijkstra, simulações | `codigo_fonte.py` §6 e §7 (`main`, `executar_opcao`) | `arquivos_auxiliares/exemplos_saida.txt` |
-| 2.3 Arquivos do .zip | `codigo_fonte.py`, `arquivos_auxiliares/`, `rede_colonia.pdf`, `documentacao_complementar.pdf`; falta `link_video.txt` | M8 |
+| 2.2 Menu, consultar módulos, Dijkstra, simulações | `codigo_fonte.py` §6 e §7 (`main`, `executar_opcao`) | `arquivos_auxiliares/exemplos_saida.txt`; painel `arquivos_auxiliares/painel/index.html` (bônus) |
+| 2.3 Arquivos do .zip | `codigo_fonte.py`, `arquivos_auxiliares/`, `rede_colonia.pdf`, `documentacao_complementar.pdf`; falta `link_video.txt` | M8 (`montar_entrega.py` já inclui as subpastas) |
 
 ## Critérios de avaliação
 | Critério | Pontos |
