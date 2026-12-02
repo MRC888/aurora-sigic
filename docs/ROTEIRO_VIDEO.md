@@ -18,7 +18,7 @@
 
 ## Antes de gravar
 - Terminal com **fonte grande** (Cmd + algumas vezes) e janela maximizada.
-- Na pasta do projeto, rode uma vez `python3 -m unittest testes_sigic` para ver o "OK".
+- Na pasta do projeto, rode uma vez `python3 -m unittest discover testes` para ver o "OK".
 - Deixe abertos: o `rede_colonia.pdf` (página 1) e o `codigo_fonte.py` no editor, no topo do arquivo.
 - Ensaie uma vez com cronômetro. Se passar de 5 minutos, corte as frases marcadas com *(opcional)*.
 

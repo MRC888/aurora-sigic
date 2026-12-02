@@ -1,29 +1,26 @@
 """
-Gera o PAINEL INTERATIVO do SIGIC (arquivos_auxiliares/painel_sigic.html).
+Gera os DADOS do painel interativo do SIGIC (arquivos_auxiliares/painel/js/dados.js).
 
 Bônus visual do trabalho: o sistema principal continua sendo o menu do
 terminal (codigo_fonte.py). Este script IMPORTA o sistema, roda os algoritmos
 em Python (Dijkstra, BFS, DFS, pontos críticos, simulações e modelo
-matemático) para todos os cenários do painel e grava os resultados dentro de
-um único arquivo HTML. O JavaScript do painel só DESENHA o que o Python
-calculou: nenhum número é digitado à mão e nenhum algoritmo é duplicado.
+matemático) para todos os cenários do painel e grava os resultados em
+painel/js/dados.js. O HTML, o CSS e o JavaScript do painel (painel/index.html,
+painel/css/, painel/js/) só DESENHAM: nenhum número é digitado à mão e nenhum
+algoritmo é duplicado.
 
-Para rodar (na pasta do projeto):  python3 arquivos_auxiliares/gerar_painel.py
-Depois, abra arquivos_auxiliares/painel_sigic.html no navegador (funciona
-sem internet e sem instalar nada).
+Para rodar (na pasta do projeto):  python3 arquivos_auxiliares/scripts/gerar_painel.py
+Depois, abra arquivos_auxiliares/painel/index.html no navegador (funciona sem
+internet e sem instalar nada).
 """
 import json
 import os
-import sys
 
-PASTA = os.path.dirname(os.path.abspath(__file__))
-RAIZ = os.path.dirname(PASTA)
-sys.path.insert(0, RAIZ)
-import codigo_fonte as sigic  # noqa: E402
+from comum import PASTA_PAINEL, gravar_texto
+import codigo_fonte as sigic  # noqa: E402  (o comum coloca a raiz no sys.path)
 from gerar_diagrama import POSICOES  # noqa: E402  (mesmo desenho do rede_colonia.pdf)
 
-SAIDA = os.path.join(PASTA, "painel_sigic.html")
-MODELO_HTML = os.path.join(PASTA, "painel_base.html")
+SAIDA = os.path.join(PASTA_PAINEL, "js", "dados.js")
 
 # Cenários de tempestade pré-calculados (o painel escolhe entre eles).
 PERCENTUAIS_GERACAO = list(range(0, 101, 10))   # 0 %, 10 %, ..., 100 %
@@ -171,13 +168,11 @@ def montar_dados():
 
 def gerar():
     dados = json.dumps(montar_dados(), ensure_ascii=False, separators=(",", ":"))
-    dados = dados.replace("</", "<\\/")  # nada no JSON pode fechar a tag <script>
-    with open(MODELO_HTML, encoding="utf-8") as arquivo:
-        modelo = arquivo.read()
-    with open(SAIDA, "w", encoding="utf-8") as arquivo:
-        arquivo.write(modelo.replace("/*__DADOS__*/null", dados))
+    gravar_texto(SAIDA, "/* GERADO por arquivos_auxiliares/scripts/gerar_painel.py a partir de codigo_fonte.py."
+                        " Não edite à mão. */\n"
+                        f"window.SIGIC_DADOS = {dados};\n")
     return SAIDA
 
 
 if __name__ == "__main__":
-    print("Painel gravado em: " + gerar())
+    print("Dados do painel gravados em: " + gerar())

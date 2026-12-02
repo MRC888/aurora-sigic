@@ -206,7 +206,7 @@ REPITA:
 ```
 
 ### Como sabemos que está certo
-- **62 testes automáticos** (`testes_sigic.py`): dados, matrizes, BFS, DFS, Dijkstra (contra a força bruta), pontos críticos, simulações e o modelo.
+- **62 testes automáticos** (`testes/testes_sigic.py`): dados, matrizes, BFS, DFS, Dijkstra (contra a força bruta), pontos críticos, simulações e o modelo.
 - **Menu rodado de ponta a ponta** com todas as opções e entradas inválidas: `exemplos_saida.txt`.
 - **Contas à mão** conferidas nos testes, como Energia → Médico = 80 + 60 + 40 = 180 m.
 

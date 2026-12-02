@@ -3,18 +3,14 @@ Gera documentacao_complementar.pdf (e o .html de origem) com TODOS os números
 calculados pelo próprio SIGIC (codigo_fonte.py). Se um dado mudar, basta rodar
 de novo e o documento acompanha.
 
-Para rodar (na pasta do projeto):  python3 arquivos_auxiliares/gerar_documentacao.py
+Para rodar (na pasta do projeto):  python3 arquivos_auxiliares/scripts/gerar_documentacao.py
+O HTML de origem fica em arquivos_auxiliares/pdf/ e o estilo em pdf/css/documentacao_complementar.css.
 """
 import os
-import subprocess
-import sys
 
-PASTA = os.path.dirname(os.path.abspath(__file__))
-RAIZ = os.path.dirname(PASTA)
-sys.path.insert(0, RAIZ)
-sys.path.insert(0, PASTA)
-import codigo_fonte as sigic  # noqa: E402
-from gerar_diagrama import (CHROME, CORES_TIPO, AZUL_ROTA, VERDE_ROTA, br,  # noqa: E402
+from comum import PASTA_PDF, PASTA_TESTES, gerar_pdf, ler_texto
+import codigo_fonte as sigic  # noqa: E402  (o comum coloca a raiz no sys.path)
+from gerar_diagrama import (CORES_TIPO, AZUL_ROTA, VERDE_ROTA, br,  # noqa: E402
                             svg_rede, tipo_de, legenda_tipos)
 
 REPOSITORIO = "https://github.com/MRC888/aurora-sigic"
@@ -98,33 +94,7 @@ def montar():
 
     equipe = " · ".join(f"{p} (RM {rm})" for p, rm in EQUIPE)
 
-    css = """
-    @page { size: A4; margin: 16mm 17mm 16mm 17mm; }
-    body { font-family: Helvetica, Arial, sans-serif; color: #0f172a; font-size: 10.2pt; line-height: 1.45; }
-    h1 { font-size: 21pt; margin: 0 0 2mm; } h2 { font-size: 14pt; margin: 7mm 0 2mm; border-bottom: 2px solid #0f172a;
-         padding-bottom: 1mm; page-break-after: avoid; } h3 { font-size: 11pt; margin: 4mm 0 1mm; page-break-after: avoid; }
-    p { margin: 1.4mm 0; } ul, ol { margin: 1mm 0; padding-left: 5mm; } li { margin: 0.6mm 0; }
-    table { border-collapse: collapse; width: 100%; font-size: 8.8pt; margin: 2mm 0; page-break-inside: avoid; }
-    th, td { text-align: left; padding: 1mm 1.6mm; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
-    th { background: #f1f5f9; font-size: 8.4pt; }
-    tr.crit td { color: #dc2626; font-weight: 700; }
-    i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
-    .item { margin-right: 3mm; white-space: nowrap; font-size: 8.4pt; }
-    .capa { height: 255mm; display: flex; flex-direction: column; justify-content: center; page-break-after: always; }
-    .capa .missao { font-size: 11pt; color: #475569; letter-spacing: 0.08em; text-transform: uppercase; }
-    .capa h1 { font-size: 30pt; line-height: 1.15; margin: 4mm 0; }
-    .capa .sub { font-size: 13pt; color: #334155; max-width: 150mm; }
-    .capa .dados { margin-top: 16mm; font-size: 10.5pt; border-left: 4px solid #2563eb; padding-left: 4mm; }
-    .caixa { border: 1px solid #cbd5e1; border-radius: 2.5mm; padding: 2.5mm 3.5mm; margin: 2.5mm 0; page-break-inside: avoid; }
-    .formula { font-family: "Courier New", monospace; background: #f8fafc; border: 1px solid #e2e8f0;
-               border-radius: 2mm; padding: 2.5mm 3.5mm; margin: 2mm 0; font-size: 9.6pt; page-break-inside: avoid; }
-    .destaque { background: #ecfdf5; border-color: #059669; } .alerta { background: #fef2f2; border-color: #dc2626; }
-    .figura { page-break-inside: avoid; margin: 2mm 0; } .figura svg { width: 100%; height: auto; max-height: 112mm; }
-    .legenda { font-size: 8.4pt; color: #475569; }
-    .regra { color: #64748b; font-size: 8.6pt; }
-    .quebra { page-break-before: always; }
-    code { font-family: "Courier New", monospace; font-size: 9pt; background: #f1f5f9; padding: 0 1mm; border-radius: 1mm; }
-    """
+    css = ler_texto(os.path.join(PASTA_PDF, "css", "documentacao_complementar.css"))
 
     corpo = f"""
 <section class="capa">
@@ -339,8 +309,8 @@ tripulação em primeiro lugar) e econômico (expansão com pouco material). Ali
 
 <h2>7. Como executar e evidências</h2>
 <div class="formula">python3 codigo_fonte.py                     # menu com 13 opções<br>
-python3 -m unittest testes_sigic -v           # {testes} testes<br>
-python3 arquivos_auxiliares/gerar_exemplos.py  # refaz exemplos_saida.txt</div>
+python3 -m unittest discover testes -v               # {testes} testes<br>
+python3 arquivos_auxiliares/scripts/gerar_tudo.py  # refaz exemplos, PDFs e painel</div>
 <p>O arquivo <code>arquivos_auxiliares/exemplos_saida.txt</code> registra uma execução real de todas as opções do menu, com as respostas digitadas.</p>
 
 <h2>8. Limitações e hipóteses</h2>
@@ -367,21 +337,9 @@ python3 arquivos_auxiliares/gerar_exemplos.py  # refaz exemplos_saida.txt</div>
 
 
 def contar_testes():
-    """Conta os testes de testes_sigic.py sem rodar nada (procura 'def test_')."""
-    with open(os.path.join(RAIZ, "testes_sigic.py"), encoding="utf-8") as arquivo:
-        return arquivo.read().count("    def test_")
+    """Conta os testes de testes/testes_sigic.py sem rodar nada (procura 'def test_')."""
+    return ler_texto(os.path.join(PASTA_TESTES, "testes_sigic.py")).count("    def test_")
 
 
 if __name__ == "__main__":
-    caminho_html = os.path.join(PASTA, "documentacao_complementar.html")
-    caminho_pdf = os.path.join(RAIZ, "documentacao_complementar.pdf")
-    with open(caminho_html, "w", encoding="utf-8") as arquivo:
-        arquivo.write(montar())
-    print(f"HTML: {caminho_html}")
-    if os.path.exists(CHROME):
-        subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--no-pdf-header-footer",
-                        f"--print-to-pdf={caminho_pdf}", "file://" + caminho_html],
-                       check=True, capture_output=True)
-        print(f"PDF:  {caminho_pdf}")
-    else:
-        print("Chrome não encontrado: abra o HTML no navegador e use Imprimir > Salvar como PDF.")
+    gerar_pdf(montar(), "documentacao_complementar")

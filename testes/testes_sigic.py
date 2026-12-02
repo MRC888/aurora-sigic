@@ -1,10 +1,13 @@
 """
 Testes automáticos do SIGIC (unittest, biblioteca padrão do Python).
-Para rodar:  python3 -m unittest testes_sigic -v
+Para rodar (na pasta do projeto):  python3 -m unittest discover testes -v
 """
+import os
+import sys
 import unittest
 
-import codigo_fonte as sigic
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # raiz do projeto
+import codigo_fonte as sigic  # noqa: E402
 
 
 class TestDadosDaColonia(unittest.TestCase):

@@ -34,9 +34,9 @@ python3 codigo_fonte.py
 | 13 | Simular a expansão com cabos redundantes (ESG): pontos críticos de 2 para 0 com 260 m de cabo |
 
 ## Painel interativo (bônus)
-Além do menu, o SIGIC tem um painel visual da colônia: abra `arquivos_auxiliares/painel_sigic.html` no navegador (dois cliques; funciona sem internet e sem instalar nada). São 7 abas: rede e módulos, rotas (Dijkstra), exploração (BFS/DFS animadas), pontos críticos (clique em um módulo ou cabo para simular a falha), energia, simulações (tempestade e manutenção) e o modelo matemático com o gradiente descendente animado.
+Além do menu, o SIGIC tem um painel visual da colônia: abra `arquivos_auxiliares/painel/index.html` no navegador (dois cliques; funciona sem internet e sem instalar nada). São 7 abas: rede e módulos, rotas (Dijkstra), exploração (BFS/DFS animadas), pontos críticos (clique em um módulo ou cabo para simular a falha), energia, simulações (tempestade e manutenção) e o modelo matemático com o gradiente descendente animado.
 
-Todos os números do painel são calculados pelo próprio `codigo_fonte.py`: o `gerar_painel.py` roda os algoritmos em Python e grava os resultados no HTML. O JavaScript só desenha. Para refazer o painel depois de mudar algum dado: `python3 arquivos_auxiliares/gerar_painel.py`.
+Todos os números do painel são calculados pelo próprio `codigo_fonte.py`: o `gerar_painel.py` roda os algoritmos em Python e grava os resultados em `painel/js/dados.js`. O HTML, o CSS e o JavaScript só desenham.
 
 ## Exemplo (opção 4)
 ```
@@ -47,23 +47,29 @@ Todos os números do painel são calculados pelo próprio `codigo_fonte.py`: o `
 ```
 A rota com menos cabo não é a que desperdiça menos energia. A saída completa de todas as opções está em [arquivos_auxiliares/exemplos_saida.txt](arquivos_auxiliares/exemplos_saida.txt), gerada pelo próprio menu.
 
-## Arquivos
-| Arquivo | Conteúdo |
+## Estrutura
+```
+aurora-sigic/
+├── codigo_fonte.py                  ARQUIVO PRINCIPAL: dados, grafo, algoritmos, simulações, modelo e menu
+├── rede_colonia.pdf                 diagrama da rede (2 páginas)
+├── documentacao_complementar.pdf    documentação (10 páginas)
+├── testes/testes_sigic.py           62 testes automáticos
+├── docs/                            enunciado explicado e roteiro do vídeo
+└── arquivos_auxiliares/
+    ├── exemplos_saida.txt           execução real de todas as opções do menu
+    ├── painel/                      painel interativo (index.html, css/, js/)
+    ├── pdf/                         HTML e CSS de origem dos dois PDFs
+    └── scripts/                     geradores e montagem do .zip
+```
+Detalhes de cada pasta de apoio: [arquivos_auxiliares/README.md](arquivos_auxiliares/README.md). Plano e matriz requisito → evidência: `ROADMAP.md`.
+
+## Comandos (na pasta do projeto)
+| Comando | O que faz |
 |---|---|
-| `codigo_fonte.py` | **Arquivo principal.** Dados, grafo, algoritmos, simulações, modelo e menu |
-| `testes_sigic.py` | 62 testes automáticos (`python3 -m unittest testes_sigic -v`) |
-| `arquivos_auxiliares/exemplos_saida.txt` | Execução real de todas as opções do menu |
-| `arquivos_auxiliares/gerar_exemplos.py` | Script que gera o arquivo acima |
-| `rede_colonia.pdf` | Diagrama da rede (2 páginas): mapa com pesos, rotas, pontos críticos e expansão |
-| `arquivos_auxiliares/gerar_diagrama.py` | Gera o diagrama a partir dos dados do código (HTML + PDF via Chrome) |
-| `documentacao_complementar.pdf` | Documentação (10 páginas): infraestrutura, grafo, estruturas, algoritmos, modelo, ESG |
-| `arquivos_auxiliares/gerar_documentacao.py` | Gera a documentação a partir dos dados do código |
-| `docs/EXPLICACAO_DO_TRABALHO.md` | Enunciado explicado, algoritmo e texto humanizado |
-| `docs/ROTEIRO_VIDEO.md` | Sugestão de roteiro para o vídeo de 5 minutos |
-| `arquivos_auxiliares/painel_sigic.html` | Painel interativo (bônus), gerado a partir do código |
-| `arquivos_auxiliares/gerar_painel.py` | Gera o painel; o visual fica em `painel_base.html` |
-| `arquivos_auxiliares/montar_entrega.py` | Confere os arquivos e os testes e monta o .zip da entrega |
-| `ROADMAP.md` | Plano, decisões e matriz requisito → evidência |
+| `python3 codigo_fonte.py` | Abre o sistema (menu) |
+| `python3 -m unittest discover testes -v` | Roda os 62 testes |
+| `python3 arquivos_auxiliares/scripts/gerar_tudo.py` | Refaz exemplos, PDFs e painel depois de mudar algum dado |
+| `python3 arquivos_auxiliares/scripts/montar_entrega.py` | Confere tudo e monta o .zip (precisa do `link_video.txt`) |
 
 ## Equipe
 Alice Brenda · Douglas Goltz · Marcelo Santos

@@ -20,6 +20,8 @@ Antes de trabalhar aqui, leia:
 Sexta-feira, 04/12/2026 (confirmar com Marcelo).
 
 ## Próximas tarefas
-- M8: **a Alice grava o vídeo** (o roteiro em `docs/ROTEIRO_VIDEO.md` é só sugestão). Com o link: criar `link_video.txt` e rodar `python3 arquivos_auxiliares/montar_entrega.py` (confere tudo e grava o .zip em `CC FIAP/Fase 4/`).
-- Ao mudar qualquer dado: rodar os testes, `python3 arquivos_auxiliares/gerar_exemplos.py` e `python3 arquivos_auxiliares/gerar_diagrama.py` e `python3 arquivos_auxiliares/gerar_documentacao.py` e `python3 arquivos_auxiliares/gerar_painel.py`.
-- Painel interativo (bônus, branch `douglas`): `arquivos_auxiliares/painel_sigic.html`. O visual fica em `painel_base.html`; os dados vêm do `gerar_painel.py`. Nunca editar o `painel_sigic.html` à mão.
+- M8: **a Alice grava o vídeo** (o roteiro em `docs/ROTEIRO_VIDEO.md` é só sugestão). Com o link: criar `link_video.txt` e rodar `python3 arquivos_auxiliares/scripts/montar_entrega.py` (confere tudo e grava o .zip na pasta que contém o repositório).
+- Ao mudar qualquer dado: `python3 -m unittest discover testes` e `python3 arquivos_auxiliares/scripts/gerar_tudo.py` (exemplos, PDFs e painel).
+- Estrutura: só o `codigo_fonte.py` fica na raiz como `.py`; testes em `testes/`; apoio em `arquivos_auxiliares/` (`scripts/`, `pdf/`, `painel/`). Mapa em `arquivos_auxiliares/README.md`.
+- Painel interativo (bônus, branch `douglas`): `arquivos_auxiliares/painel/index.html`, com `css/` e `js/` separados. `js/dados.js` é GERADO pelo `gerar_painel.py`: nunca editar à mão.
+- PDFs: o estilo fica em `arquivos_auxiliares/pdf/css/`; o texto, nos scripts `gerar_diagrama.py` e `gerar_documentacao.py`.

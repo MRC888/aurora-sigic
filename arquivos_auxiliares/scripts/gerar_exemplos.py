@@ -3,15 +3,14 @@ Gera arquivos_auxiliares/exemplos_saida.txt rodando o MENU REAL do SIGIC com
 respostas pré-definidas. Cada resposta "digitada" aparece no arquivo como
 '>>> valor', para o leitor acompanhar.
 
-Para rodar (na pasta do projeto):  python3 arquivos_auxiliares/gerar_exemplos.py
+Para rodar (na pasta do projeto):  python3 arquivos_auxiliares/scripts/gerar_exemplos.py
 """
 import builtins
 import os
 import sys
 
-PASTA = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.dirname(PASTA))
-import codigo_fonte  # noqa: E402  (precisa do caminho acima)
+from comum import AUXILIARES
+import codigo_fonte  # noqa: E402  (o comum coloca a raiz no sys.path)
 
 # Sequência de respostas: (opção do menu e o que ela pergunta)
 RESPOSTAS = [
@@ -43,7 +42,7 @@ def entrada_simulada(mensagem=""):
 
 
 if __name__ == "__main__":
-    destino = os.path.join(PASTA, "exemplos_saida.txt")
+    destino = os.path.join(AUXILIARES, "exemplos_saida.txt")
     saida_original = sys.stdout
     with open(destino, "w", encoding="utf-8") as arquivo:
         sys.stdout = arquivo

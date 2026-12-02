@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SIGIC · Aurora Siger</title>
+  <link rel="stylesheet" href="css/painel.css">
+</head>
+<body>
+  <header class="topo">
+    <div class="marca">
+      <div class="planeta" aria-hidden="true"></div>
+      <div>
+        <h1>SIGIC · <span>AURORA SIGER</span></h1>
+        <p>Sistema Inteligente de Gerenciamento da Infraestrutura da Colônia · Marte</p>
+      </div>
+    </div>
+    <div class="kpis" id="kpis"></div>
+  </header>
+
+  <nav class="abas" id="abas"></nav>
+
+  <main>
+    <section class="cartao">
+      <div class="mapa-topo">
+        <h2 id="mapa-titulo">Mapa da rede</h2>
+        <label class="chave"><input type="checkbox" id="chave-pesos" checked> pesos dos cabos</label>
+      </div>
+      <svg id="mapa" viewBox="0 0 980 660" role="img" aria-label="Mapa da rede da colônia"></svg>
+      <div class="legenda" id="legenda"></div>
+    </section>
+    <section class="cartao" id="painel"></section>
+  </main>
+
+  <footer>
+    Os números do painel são calculados pelo SIGIC em Python (<span class="mono">codigo_fonte.py</span>)
+    e gravados em <span class="mono">js/dados.js</span> por
+    <span class="mono">arquivos_auxiliares/scripts/gerar_painel.py</span>. O sistema principal é o menu
+    do terminal (<span class="mono">python3 codigo_fonte.py</span>). · FIAP · Ciência da Computação ·
+    Fase 4 · Alice Brenda · Douglas Goltz · Marcelo Santos
+  </footer>
+
+  <!-- Scripts comuns (sem módulos ES, para o painel abrir com dois cliques via file://). -->
+  <script src="js/dados.js"></script>
+  <script src="js/util.js"></script>
+  <script src="js/mapa.js"></script>
+  <script src="js/abas/rede.js"></script>
+  <script src="js/abas/rotas.js"></script>
+  <script src="js/abas/explorar.js"></script>
+  <script src="js/abas/criticos.js"></script>
+  <script src="js/abas/energia.js"></script>
+  <script src="js/abas/simulacoes.js"></script>
+  <script src="js/abas/modelo.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
