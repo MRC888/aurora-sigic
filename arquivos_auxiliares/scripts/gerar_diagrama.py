@@ -1,15 +1,15 @@
 """
-Gera o diagrama da rede (rede_colonia.html e rede_colonia.pdf) a partir dos
+Gera o diagrama da rede (rede_colonia.pdf, na raiz do projeto) a partir dos
 DADOS DO PRÓPRIO SIGIC: módulos, cabos, rotas e pontos críticos vêm de
 codigo_fonte.py, então o desenho nunca diverge do sistema.
 
 Para rodar (na pasta do projeto):  python3 arquivos_auxiliares/scripts/gerar_diagrama.py
-O HTML de origem fica em arquivos_auxiliares/pdf/ e o estilo em pdf/css/rede_colonia.css.
+O estilo fica em arquivos_auxiliares/estilos_pdf/rede_colonia.css.
 O PDF é impresso pelo Google Chrome em modo headless (sem janela), se existir.
 """
 import os
 
-from comum import PASTA_PDF, gerar_pdf, ler_texto
+from comum import PASTA_ESTILOS_PDF, gerar_pdf, ler_texto
 import codigo_fonte as sigic  # noqa: E402  (o comum coloca a raiz no sys.path)
 
 # Posição de cada módulo no desenho (x, y). Escolhidas para nenhum cabo cruzar.
@@ -173,7 +173,7 @@ def montar_html():
     def caminho_txt(c):
         return " → ".join(sigic.nome_do_modulo(s) for s in c)
 
-    css = ler_texto(os.path.join(PASTA_PDF, "css", "rede_colonia.css"))
+    css = ler_texto(os.path.join(PASTA_ESTILOS_PDF, "rede_colonia.css"))
 
     pagina1 = f"""
     <section class="pagina">

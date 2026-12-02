@@ -1,14 +1,14 @@
 """
-Gera documentacao_complementar.pdf (e o .html de origem) com TODOS os números
+Gera documentacao_complementar.pdf (na raiz do projeto) com TODOS os números
 calculados pelo próprio SIGIC (codigo_fonte.py). Se um dado mudar, basta rodar
 de novo e o documento acompanha.
 
 Para rodar (na pasta do projeto):  python3 arquivos_auxiliares/scripts/gerar_documentacao.py
-O HTML de origem fica em arquivos_auxiliares/pdf/ e o estilo em pdf/css/documentacao_complementar.css.
+O estilo fica em arquivos_auxiliares/estilos_pdf/documentacao_complementar.css.
 """
 import os
 
-from comum import PASTA_PDF, PASTA_TESTES, gerar_pdf, ler_texto
+from comum import PASTA_ESTILOS_PDF, PASTA_TESTES, gerar_pdf, ler_texto
 import codigo_fonte as sigic  # noqa: E402  (o comum coloca a raiz no sys.path)
 from gerar_diagrama import (CORES_TIPO, AZUL_ROTA, VERDE_ROTA, br,  # noqa: E402
                             svg_rede, tipo_de, legenda_tipos)
@@ -94,7 +94,7 @@ def montar():
 
     equipe = " · ".join(f"{p} (RM {rm})" for p, rm in EQUIPE)
 
-    css = ler_texto(os.path.join(PASTA_PDF, "css", "documentacao_complementar.css"))
+    css = ler_texto(os.path.join(PASTA_ESTILOS_PDF, "documentacao_complementar.css"))
 
     corpo = f"""
 <section class="capa">

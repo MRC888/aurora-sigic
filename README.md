@@ -58,7 +58,7 @@ aurora-sigic/
 └── arquivos_auxiliares/
     ├── exemplos_saida.txt           execução real de todas as opções do menu
     ├── painel/                      painel interativo (index.html, css/, js/)
-    ├── pdf/                         HTML e CSS de origem dos dois PDFs
+    ├── estilos_pdf/                 visual (CSS) dos dois PDFs
     └── scripts/                     geradores e montagem do .zip
 ```
 Detalhes de cada pasta de apoio: [arquivos_auxiliares/README.md](arquivos_auxiliares/README.md). Plano e matriz requisito → evidência: `ROADMAP.md`.

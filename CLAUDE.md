@@ -22,6 +22,6 @@ Sexta-feira, 04/12/2026 (confirmar com Marcelo).
 ## Próximas tarefas
 - M8: **a Alice grava o vídeo** (o roteiro em `docs/ROTEIRO_VIDEO.md` é só sugestão). Com o link: criar `link_video.txt` e rodar `python3 arquivos_auxiliares/scripts/montar_entrega.py` (confere tudo e grava o .zip na pasta que contém o repositório).
 - Ao mudar qualquer dado: `python3 -m unittest discover testes` e `python3 arquivos_auxiliares/scripts/gerar_tudo.py` (exemplos, PDFs e painel).
-- Estrutura: só o `codigo_fonte.py` fica na raiz como `.py`; testes em `testes/`; apoio em `arquivos_auxiliares/` (`scripts/`, `pdf/`, `painel/`). Mapa em `arquivos_auxiliares/README.md`.
+- Estrutura: só o `codigo_fonte.py` fica na raiz como `.py`; testes em `testes/`; apoio em `arquivos_auxiliares/` (`scripts/`, `estilos_pdf/`, `painel/`). Mapa em `arquivos_auxiliares/README.md`.
 - Painel interativo (bônus, branch `douglas`): `arquivos_auxiliares/painel/index.html`, com `css/` e `js/` separados. `js/dados.js` é GERADO pelo `gerar_painel.py`: nunca editar à mão.
-- PDFs: o estilo fica em `arquivos_auxiliares/pdf/css/`; o texto, nos scripts `gerar_diagrama.py` e `gerar_documentacao.py`.
+- PDFs: saem prontos na raiz. O estilo fica em `arquivos_auxiliares/estilos_pdf/`; o texto, nos scripts `gerar_diagrama.py` e `gerar_documentacao.py`. O HTML intermediário vai para uma pasta temporária e é apagado (não versionar).

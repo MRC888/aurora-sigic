@@ -8,12 +8,13 @@ de qualquer pasta (python3 arquivos_auxiliares/scripts/<script>.py).
 import os
 import subprocess
 import sys
+import tempfile
 
 SCRIPTS = os.path.dirname(os.path.abspath(__file__))
 AUXILIARES = os.path.dirname(SCRIPTS)
 RAIZ = os.path.dirname(AUXILIARES)
 
-PASTA_PDF = os.path.join(AUXILIARES, "pdf")          # HTML e CSS de origem dos PDFs
+PASTA_ESTILOS_PDF = os.path.join(AUXILIARES, "estilos_pdf")  # CSS de cada PDF
 PASTA_PAINEL = os.path.join(AUXILIARES, "painel")    # painel interativo (bônus)
 PASTA_TESTES = os.path.join(RAIZ, "testes")
 
@@ -34,15 +35,21 @@ def gravar_texto(caminho, texto):
 
 
 def gerar_pdf(html, nome):
-    """Grava pdf/<nome>.html e imprime <nome>.pdf na raiz com o Chrome headless."""
-    caminho_html = os.path.join(PASTA_PDF, nome + ".html")
+    """Imprime <nome>.pdf na raiz do projeto com o Chrome headless.
+
+    O HTML é só uma etapa intermediária (o Chrome "imprime" HTML em PDF):
+    ele é gravado numa pasta temporária, apagada logo depois.
+    """
     caminho_pdf = os.path.join(RAIZ, nome + ".pdf")
-    gravar_texto(caminho_html, html)
-    print(f"HTML: {caminho_html}")
     if not os.path.exists(CHROME):
-        print("Chrome não encontrado: abra o HTML no navegador e use Imprimir > Salvar como PDF.")
+        caminho_html = os.path.join(tempfile.gettempdir(), nome + ".html")
+        gravar_texto(caminho_html, html)
+        print(f"Chrome não encontrado: abra {caminho_html} no navegador e use Imprimir > Salvar como PDF.")
         return
-    subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--no-pdf-header-footer",
-                    f"--print-to-pdf={caminho_pdf}", "file://" + caminho_html],
-                   check=True, capture_output=True)
-    print(f"PDF:  {caminho_pdf}")
+    with tempfile.TemporaryDirectory() as pasta:
+        caminho_html = os.path.join(pasta, nome + ".html")
+        gravar_texto(caminho_html, html)
+        subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--no-pdf-header-footer",
+                        f"--print-to-pdf={caminho_pdf}", "file://" + caminho_html],
+                       check=True, capture_output=True)
+    print(f"PDF: {caminho_pdf}")
