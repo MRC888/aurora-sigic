@@ -1,0 +1,737 @@
+<!doctype html>
+<!--
+  Base do painel do SIGIC. NÃO abra este arquivo direto: ele não tem dados.
+  O gerar_painel.py troca o marcador de dados pelos resultados calculados em
+  Python e grava o painel pronto em painel_sigic.html.
+  Para mudar o visual, edite o <style> abaixo e rode o gerador de novo.
+-->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SIGIC · Aurora Siger</title>
+<style>
+  :root {
+    --fundo: #05070d; --painel: rgba(14, 20, 34, 0.86); --painel2: rgba(22, 30, 48, 0.9);
+    --borda: rgba(120, 150, 200, 0.18); --texto: #e2e8f0; --fraco: #8b9ab3;
+    --marte: #f97316; --marte2: #c2410c; --ciano: #38bdf8; --ambar: #fbbf24;
+    --verde: #34d399; --vermelho: #f87171; --violeta: #c084fc;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: var(--texto); background: var(--fundo); min-height: 100vh; font-size: 14px;
+    background-image:
+      radial-gradient(1px 1px at 20px 30px, #fff9, transparent),
+      radial-gradient(1px 1px at 120px 80px, #fff6, transparent),
+      radial-gradient(1.5px 1.5px at 200px 160px, #fffa, transparent),
+      radial-gradient(1px 1px at 330px 40px, #fff5, transparent),
+      radial-gradient(1px 1px at 280px 220px, #fff7, transparent),
+      radial-gradient(1px 1px at 60px 200px, #fff4, transparent);
+    background-size: 360px 260px;
+  }
+  body::before {  /* brilho de Marte no horizonte */
+    content: ""; position: fixed; inset: auto -20% -55vh -20%; height: 80vh; z-index: -1;
+    background: radial-gradient(ellipse at center top, rgba(249,115,22,0.22), rgba(194,65,12,0.08) 45%, transparent 70%);
+    pointer-events: none;
+  }
+  header.topo {
+    display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between;
+    padding: 16px 24px; border-bottom: 1px solid var(--borda);
+    background: linear-gradient(180deg, rgba(10,14,26,0.95), rgba(10,14,26,0.6));
+  }
+  .marca { display: flex; align-items: center; gap: 14px; }
+  .planeta {
+    width: 42px; height: 42px; border-radius: 50%; flex: none;
+    background: radial-gradient(circle at 35% 30%, #fdba74, #ea580c 45%, #7c2d12 80%);
+    box-shadow: 0 0 24px rgba(249,115,22,0.55), inset -6px -6px 12px rgba(0,0,0,0.45);
+  }
+  .marca h1 { margin: 0; font-size: 20px; letter-spacing: 0.08em; }
+  .marca h1 span { color: var(--marte); }
+  .marca p { margin: 2px 0 0; color: var(--fraco); font-size: 12px; letter-spacing: 0.04em; }
+  .kpis { display: flex; flex-wrap: wrap; gap: 8px; }
+  .kpi {
+    background: var(--painel); border: 1px solid var(--borda); border-radius: 10px;
+    padding: 6px 12px; min-width: 104px;
+  }
+  .kpi b { display: block; font-family: var(--mono); font-size: 16px; }
+  .kpi small { color: var(--fraco); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.06em; }
+  .kpi.alerta b { color: var(--vermelho); }
+  nav.abas {
+    display: flex; gap: 4px; padding: 10px 24px 0; overflow-x: auto; border-bottom: 1px solid var(--borda);
+  }
+  nav.abas button {
+    background: transparent; color: var(--fraco); border: 1px solid transparent; border-bottom: none;
+    padding: 9px 14px; border-radius: 10px 10px 0 0; cursor: pointer; font: inherit; white-space: nowrap;
+  }
+  nav.abas button:hover { color: var(--texto); }
+  nav.abas button.ativa {
+    color: var(--texto); background: var(--painel); border-color: var(--borda);
+    box-shadow: inset 0 2px 0 var(--marte);
+  }
+  main { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(330px, 1fr); gap: 16px; padding: 16px 24px 24px; }
+  @media (max-width: 1000px) { main { grid-template-columns: minmax(0, 1fr); padding: 12px 16px; } .criterios { grid-template-columns: 1fr 1fr 1fr; gap: 6px; } .crit b { font-size: 15px; } header.topo, nav.abas { padding-left: 16px; padding-right: 16px; } }
+  .cartao { background: var(--painel); border: 1px solid var(--borda); border-radius: 14px; padding: 14px 16px; backdrop-filter: blur(4px); }
+  .mapa-topo { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+  .mapa-topo h2 { margin: 0; font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--fraco); }
+  .legenda { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11.5px; color: var(--fraco); }
+  .legenda i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+  #mapa { width: 100%; height: auto; display: block; }
+  #painel h2 { margin: 0 0 4px; font-size: 18px; }
+  #painel h3 { margin: 16px 0 6px; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--marte); }
+  #painel p { margin: 6px 0; line-height: 1.5; }
+  .fraco { color: var(--fraco); }
+  .mono { font-family: var(--mono); }
+  .controles { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+  select, input[type=range] { accent-color: var(--marte); }
+  select, .botao {
+    background: var(--painel2); color: var(--texto); border: 1px solid var(--borda); border-radius: 8px;
+    padding: 7px 10px; font: inherit; cursor: pointer;
+  }
+  .botao:hover, select:hover { border-color: var(--marte); }
+  .botao.ativo { background: var(--marte2); border-color: var(--marte); }
+  label.chave { display: inline-flex; gap: 6px; align-items: center; color: var(--fraco); font-size: 12.5px; cursor: pointer; }
+  table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+  th, td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--borda); }
+  th { color: var(--fraco); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; }
+  td.n, th.n { text-align: right; font-family: var(--mono); }
+  tr.clicavel { cursor: pointer; } tr.clicavel:hover { background: rgba(249,115,22,0.08); }
+  .bolinha { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+  .aviso { border-radius: 10px; padding: 9px 12px; margin: 8px 0; line-height: 1.45; border: 1px solid; }
+  .aviso.vermelho { background: rgba(248,113,113,0.1); border-color: rgba(248,113,113,0.5); }
+  .aviso.verde { background: rgba(52,211,153,0.08); border-color: rgba(52,211,153,0.45); }
+  .aviso.ambar { background: rgba(251,191,36,0.08); border-color: rgba(251,191,36,0.45); }
+  .rota { font-family: var(--mono); font-size: 12.5px; line-height: 1.6; overflow-wrap: anywhere; }
+  .cartao, .controles, select { min-width: 0; max-width: 100%; }
+  body { overflow-x: hidden; }
+  .rota .seta { color: var(--marte); }
+  .criterios { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+  .crit { background: var(--painel2); border: 1px solid var(--borda); border-radius: 10px; padding: 9px; cursor: pointer; }
+  .crit.sel { border-color: currentColor; box-shadow: 0 0 0 1px currentColor inset; }
+  .crit b { display: block; font-family: var(--mono); font-size: 18px; }
+  .crit small { color: var(--fraco); }
+  .numeros { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; margin: 8px 0; }
+  .numeros div { background: var(--painel2); border: 1px solid var(--borda); border-radius: 10px; padding: 8px 10px; }
+  .numeros b { display: block; font-family: var(--mono); font-size: 16px; }
+  .numeros small { color: var(--fraco); font-size: 11px; }
+  .camada { display: flex; gap: 8px; margin: 4px 0; align-items: baseline; }
+  .camada .n { font-family: var(--mono); color: var(--ciano); min-width: 64px; }
+  .matriz td { text-align: center; font-family: var(--mono); padding: 3px; font-size: 11.5px; }
+  .matriz td.um { color: var(--marte); font-weight: 700; }
+  .matriz th { text-align: center; padding: 3px; font-size: 10px; }
+  details summary { cursor: pointer; color: var(--fraco); margin-top: 12px; }
+  .formula { font-family: var(--mono); background: var(--painel2); border: 1px solid var(--borda); border-radius: 10px; padding: 10px 12px; line-height: 1.7; font-size: 12.5px; }
+  #grafico { width: 100%; height: auto; display: block; }
+  footer { padding: 4px 24px 24px; color: var(--fraco); font-size: 11.5px; line-height: 1.6; }
+
+  /* mapa */
+  .fio { stroke: #64748b; stroke-width: 2.4; }
+  .cabo.ponte .fio { stroke: var(--vermelho); stroke-dasharray: 9 6; stroke-width: 3; }
+  .cabo.proposta .fio { stroke: var(--verde); stroke-dasharray: 3 6; stroke-width: 3; stroke-linecap: round; }
+  .cabo.removido .fio { stroke: #334155; stroke-dasharray: 2 8; opacity: 0.6; }
+  .hit { stroke: transparent; stroke-width: 18; }
+  .clicavel-cabo .cabo { cursor: pointer; }
+  .clicavel-cabo .cabo:hover .fio { stroke: var(--ambar); }
+  .peso rect { fill: #0b1222; stroke: #334155; }
+  .peso text { fill: #a5b4c8; font-size: 11px; font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
+  .cabo.proposta .peso rect { stroke: var(--verde); }
+  .cabo.proposta .peso text { fill: var(--verde); }
+  .trilha { fill: none; stroke-width: 6; stroke-linecap: round; stroke-dasharray: 14 10; animation: fluxo 1.1s linear infinite; }
+  @keyframes fluxo { to { stroke-dashoffset: -24; } }
+  .no { cursor: pointer; }
+  .no .corpo { stroke-width: 3; }
+  .no:hover .corpo { stroke-width: 5; }
+  .no text { pointer-events: none; }
+  .no .nome { fill: #e2e8f0; font-size: 13px; font-weight: 700; paint-order: stroke; stroke: #05070d; stroke-width: 4px; }
+  .no.apagado { opacity: 0.22; }
+  .no.removido { opacity: 0.12; }
+  .anel-critico { fill: none; stroke: var(--vermelho); stroke-width: 2.5; stroke-dasharray: 6 4; }
+  .anel-alerta { fill: none; stroke: var(--vermelho); stroke-width: 3; animation: pulso 1.2s ease-in-out infinite; }
+  .anel-sel { fill: none; stroke: #fff; stroke-width: 2.5; }
+  @keyframes pulso { 50% { stroke-opacity: 0.2; } }
+  .selo circle { fill: var(--ciano); }
+  .selo text { fill: #04111d; font-size: 12px; font-weight: 800; font-family: var(--mono); }
+  @media (prefers-reduced-motion: reduce) { .trilha, .anel-alerta { animation: none; } }
+</style>
+</head>
+<body>
+<header class="topo">
+  <div class="marca">
+    <div class="planeta" aria-hidden="true"></div>
+    <div>
+      <h1>SIGIC · <span>AURORA SIGER</span></h1>
+      <p>Sistema Inteligente de Gerenciamento da Infraestrutura da Colônia · Marte</p>
+    </div>
+  </div>
+  <div class="kpis" id="kpis"></div>
+</header>
+<nav class="abas" id="abas"></nav>
+<main>
+  <section class="cartao">
+    <div class="mapa-topo">
+      <h2 id="mapa-titulo">Mapa da rede</h2>
+      <label class="chave"><input type="checkbox" id="chave-pesos" checked> pesos dos cabos</label>
+    </div>
+    <svg id="mapa" viewBox="0 0 980 660" role="img" aria-label="Mapa da rede da colônia"></svg>
+    <div class="legenda" id="legenda"></div>
+  </section>
+  <section class="cartao" id="painel"></section>
+</main>
+<footer>
+  Painel gerado por <span class="mono">arquivos_auxiliares/gerar_painel.py</span> a partir de
+  <span class="mono">codigo_fonte.py</span>: todos os números foram calculados pelo SIGIC em Python
+  (Dijkstra, BFS, DFS, simulações e modelo matemático). O sistema principal é o menu do terminal
+  (<span class="mono">python3 codigo_fonte.py</span>). · FIAP · Ciência da Computação · Fase 4 ·
+  Alice Brenda · Douglas Goltz · Marcelo Santos
+</footer>
+
+<script>
+"use strict";
+const D = /*__DADOS__*/null;
+
+// ---------- utilidades ----------
+const MOD = {};
+D.modulos.forEach(m => { MOD[m.sigla] = m; });
+const SIGLAS = D.modulos.map(m => m.sigla);
+const nome = s => MOD[s].nome;
+const CORES = {
+  "geração": "#f59e0b", "armazenamento": "#34d399", "operação": "#60a5fa", "suporte à vida": "#c084fc",
+  "produção": "#a3e635", "pesquisa": "#22d3ee", "comunicação": "#818cf8"
+};
+const COR_STATUS = { ativo: "#34d399", alerta: "#fbbf24", manutencao: "#94a3b8" };
+const UN = { distancia: "m", perda: "%", latencia: "ms" };
+const CRIT = { distancia: "Distância", perda: "Perda de energia", latencia: "Latência" };
+const COR_CRIT = { distancia: "#fbbf24", perda: "#38bdf8", latencia: "#c084fc" };
+const fmt = (v, casas = 1) => v === null || v === undefined ? "ilimitada"
+  : Number(v).toLocaleString("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: casas });
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const caminhoHTML = c => c.map(s => esc(nome(s))).join(' <span class="seta">→</span> ');
+const listaNomes = l => l.map(nome).join(", ");
+const $ = id => document.getElementById(id);
+const opcoesModulos = (sel, exceto) => SIGLAS.filter(s => s !== exceto)
+  .map(s => `<option value="${s}"${s === sel ? " selected" : ""}>${esc(nome(s))}</option>`).join("");
+const vital = s => MOD[s].prioridade === 5;
+
+// ---------- estado do mapa ----------
+let mapa;
+let animacao = null;
+function novoMapa() {
+  if (animacao) { clearInterval(animacao); animacao = null; }
+  return {
+    rede: "atual", trilhas: [], removidoModulo: null, removidoCabo: null,
+    apagados: [], alertas: [], selecionado: null, selos: {}, criticos: true,
+    aoClicarModulo: null, aoClicarCabo: null
+  };
+}
+function cabosDa(rede) { return rede === "expandida" ? D.cabos.concat(D.propostas) : D.cabos; }
+function ehProposta(a, b) { return D.propostas.some(p => p[0] === a && p[1] === b); }
+
+function desenharMapa() {
+  const st = mapa, A = D.analise[st.rede];
+  const criticos = new Set(st.criticos ? A.criticos.map(c => c.modulo) : []);
+  const pontes = new Set(st.criticos ? A.pontes.map(p => p.join("|")) : []);
+  const pesos = $("chave-pesos").checked;
+  let h = `<defs><filter id="brilho" x="-50%" y="-50%" width="200%" height="200%">
+    <feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`;
+
+  // cabos
+  let rotulos = "";
+  for (const [a, b, dist, perda, lat] of cabosDa(st.rede)) {
+    const id = a + "|" + b, p1 = MOD[a], p2 = MOD[b];
+    const removido = st.removidoCabo === id || st.removidoModulo === a || st.removidoModulo === b;
+    const cls = "cabo" + (pontes.has(id) ? " ponte" : "") + (ehProposta(a, b) ? " proposta" : "") + (removido ? " removido" : "");
+    h += `<g class="${cls}" data-cabo="${id}"><line class="hit" x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}"/>`
+      + `<line class="fio" x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}"/></g>`;
+    if (pesos) {
+      const t = { "USINA|PROCESSAMENTO": 0.45, "HABITACAO|MEDICO": 0.6 }[id] || 0.5;
+      const mx = p1.x + (p2.x - p1.x) * t, my = p1.y + (p2.y - p1.y) * t;
+      rotulos += `<g class="cabo${ehProposta(a, b) ? " proposta" : ""}"><g class="peso"><rect x="${mx - 53}" y="${my - 9.5}" width="106" height="19" rx="9.5"/>`
+        + `<text x="${mx}" y="${my + 3.8}" text-anchor="middle">${dist} m · ${fmt(perda)} % · ${lat} ms</text></g></g>`;
+    }
+  }
+
+  // trilhas (rotas destacadas, com deslocamento para não se sobreporem)
+  for (const tr of st.trilhas) {
+    const c = tr.caminho, d = tr.desloc || 0;
+    for (let i = 0; i < c.length - 1; i++) {
+      const p1 = MOD[c[i]], p2 = MOD[c[i + 1]];
+      const dx = p2.x - p1.x, dy = p2.y - p1.y, L = Math.hypot(dx, dy);
+      const nx = -dy / L * d, ny = dx / L * d;
+      h += `<line class="trilha" x1="${p1.x + nx}" y1="${p1.y + ny}" x2="${p2.x + nx}" y2="${p2.y + ny}" stroke="${tr.cor}" opacity="${tr.opacidade || 0.95}" filter="url(#brilho)"/>`;
+    }
+  }
+  h += rotulos;
+
+  // módulos
+  for (const m of D.modulos) {
+    const s = m.sigla, cor = CORES[m.tipo];
+    const cls = "no" + (st.removidoModulo === s ? " removido" : st.apagados.includes(s) ? " apagado" : "");
+    h += `<g class="${cls}" data-mod="${s}" transform="translate(${m.x},${m.y})">`;
+    if (criticos.has(s)) h += `<circle class="anel-critico" r="44"/>`;
+    if (st.alertas.includes(s)) h += `<circle class="anel-alerta" r="50"/>`;
+    if (st.selecionado === s) h += `<circle class="anel-sel" r="40"/>`;
+    h += `<circle class="corpo" r="33" fill="#0b1222" stroke="${cor}" filter="url(#brilho)"/>`
+      + `<circle r="26" fill="${cor}" opacity="0.16"/>`
+      + `<text y="-1" text-anchor="middle" fill="#fff" font-size="15" font-weight="800">${m.consumo_kw} kW</text>`
+      + `<text y="15" text-anchor="middle" fill="${cor}" font-size="11" font-weight="700">P${m.prioridade}</text>`
+      + `<circle cx="24" cy="-24" r="5" fill="${COR_STATUS[m.status]}"><title>${m.status}</title></circle>`;
+    quebrar(m.nome).forEach((t, i) => { h += `<text class="nome" y="${52 + i * 15}" text-anchor="middle">${esc(t)}</text>`; });
+    if (st.selos[s] !== undefined) h += `<g class="selo" transform="translate(-27,-27)"><circle r="12"/><text y="4" text-anchor="middle">${st.selos[s]}</text></g>`;
+    h += `<title>${esc(m.nome)} · ${m.tipo}</title></g>`;
+  }
+  const svg = $("mapa");
+  svg.innerHTML = h;
+  svg.classList.toggle("clicavel-cabo", !!st.aoClicarCabo);
+}
+function quebrar(n) {
+  if (n.length <= 14) return [n];
+  const meio = n.length / 2; let corte = -1;
+  for (let i = 0; i < n.length; i++) if (n[i] === " " && (corte < 0 || Math.abs(i - meio) < Math.abs(corte - meio))) corte = i;
+  return [n.slice(0, corte), n.slice(corte + 1)];
+}
+$("mapa").addEventListener("click", ev => {
+  const no = ev.target.closest("[data-mod]");
+  if (no && mapa.aoClicarModulo) { mapa.aoClicarModulo(no.dataset.mod); return; }
+  const cabo = ev.target.closest("[data-cabo]");
+  if (cabo && mapa.aoClicarCabo) mapa.aoClicarCabo(cabo.dataset.cabo);
+});
+$("chave-pesos").addEventListener("change", () => desenharMapa());
+
+function legenda(extra = "") {
+  $("legenda").innerHTML = Object.entries(CORES).map(([t, c]) => `<span><i style="background:${c}"></i>${t}</span>`).join("")
+    + `<span><i style="background:transparent;border:2px dashed var(--vermelho)"></i>módulo/cabo crítico</span>`
+    + `<span>● status: <b style="color:#34d399">ativo</b> / <b style="color:#fbbf24">alerta</b> / <b style="color:#94a3b8">manutenção</b></span>` + extra;
+}
+
+// ---------- cabeçalho ----------
+function kpis() {
+  const consumo = D.modulos.reduce((s, m) => s + m.consumo_kw, 0);
+  const ef = D.eficiencia.otimizado, A = D.analise.atual;
+  const itens = [
+    [`${consumo} kW`, "consumo"], [`${fmt(D.balanco.geracao_kw)} kW`, "geração solar"],
+    [`${fmt(ef.perda_kw, 2)} kW`, "perda nos cabos"], [`${fmt(ef.eficiencia_global * 100, 2)} %`, "eficiência"],
+    [`${D.bateria_kwh} kWh`, `bateria (de ${MOD[D.fonte].capacidade_kwh})`], [`${fmt(D.balanco.autonomia_h)} h`, "autonomia"],
+    [`${A.criticos.length}`, "módulos críticos", true], [`${A.pontes.length}`, "cabos críticos", true]
+  ];
+  $("kpis").innerHTML = itens.map(([v, r, al]) => `<div class="kpi${al ? " alerta" : ""}"><b>${v}</b><small>${r}</small></div>`).join("");
+}
+
+// ---------- abas ----------
+const ABAS = [
+  ["rede", "Rede e módulos", abaRede],
+  ["rotas", "Rotas · Dijkstra", abaRotas],
+  ["explorar", "Explorar · BFS/DFS", abaExplorar],
+  ["criticos", "Pontos críticos", abaCriticos],
+  ["energia", "Energia", abaEnergia],
+  ["simular", "Simulações", abaSimular],
+  ["modelo", "Modelo matemático", abaModelo],
+];
+function abrir(id) {
+  document.querySelectorAll("#abas button").forEach(b => b.classList.toggle("ativa", b.dataset.aba === id));
+  mapa = novoMapa(); legenda();
+  ABAS.find(a => a[0] === id)[2]();
+  desenharMapa();
+}
+$("abas").innerHTML = ABAS.map(([id, t]) => `<button data-aba="${id}">${t}</button>`).join("");
+$("abas").addEventListener("click", ev => { const b = ev.target.closest("button"); if (b) abrir(b.dataset.aba); });
+
+// 1) Rede e módulos -----------------------------------------------------------
+function abaRede() {
+  $("mapa-titulo").textContent = "Mapa da rede · clique em um módulo";
+  mapa.aoClicarModulo = s => { mapa.selecionado = s; painelModulo(s); desenharMapa(); };
+  painelRede();
+}
+function painelRede() {
+  const linhas = D.modulos.map(m => `<tr class="clicavel" data-mod="${m.sigla}">
+    <td><span class="bolinha" style="background:${CORES[m.tipo]}"></span>${esc(m.nome)}</td>
+    <td class="n">${m.consumo_kw}</td><td class="n">${m.prioridade}</td><td class="n">${m.capacidade_kwh}</td>
+    <td class="n">${m.comunicacao}</td><td style="color:${COR_STATUS[m.status]}">${m.status}</td></tr>`).join("");
+  const cab = SIGLAS.map(s => `<th title="${esc(nome(s))}">${s.slice(0, 3)}</th>`).join("");
+  const mat = D.matriz.map((l, i) => `<tr><th>${SIGLAS[i].slice(0, 3)}</th>${l.map(v => `<td class="${v ? "um" : ""}">${v}</td>`).join("")}</tr>`).join("");
+  $("painel").innerHTML = `
+    <h2>A colônia como grafo</h2>
+    <p>Cada <b>módulo</b> é um vértice e cada <b>cabo</b> de energia e dados é uma aresta. O grafo é
+    <b>não direcionado</b> (o cabo funciona nos dois sentidos) e <b>ponderado</b>: cada cabo tem
+    distância (m), perda de energia (%) e latência (ms).</p>
+    <div class="numeros"><div><b>${D.modulos.length}</b><small>módulos (vértices)</small></div>
+      <div><b>${D.cabos.length}</b><small>cabos (arestas)</small></div>
+      <div><b>${D.componentes.length}</b><small>componente conexa</small></div></div>
+    <h3>Módulos · clique para consultar</h3>
+    <table><thead><tr><th>Módulo</th><th class="n">kW</th><th class="n">Prio</th><th class="n">kWh</th><th class="n">Com/h</th><th>Status</th></tr></thead>
+    <tbody>${linhas}</tbody></table>
+    <details><summary>Matriz de adjacência (1 = existe cabo)</summary>
+      <table class="matriz"><tr><th></th>${cab}</tr>${mat}</table>
+      <p class="fraco">A matriz é simétrica porque o grafo não é direcionado. O Dijkstra usa a matriz de pesos;
+      BFS e DFS usam a lista de adjacência.</p></details>`;
+  $("painel").querySelectorAll("tr[data-mod]").forEach(tr => tr.addEventListener("click", () => mapa.aoClicarModulo(tr.dataset.mod)));
+}
+function painelModulo(s) {
+  const m = MOD[s], A = D.analise.atual;
+  const vizinhos = D.cabos.filter(c => c[0] === s || c[1] === s)
+    .map(c => `<tr><td>${esc(nome(c[0] === s ? c[1] : c[0]))}</td><td class="n">${c[2]} m</td><td class="n">${fmt(c[3])} %</td><td class="n">${c[4]} ms</td></tr>`).join("");
+  const critico = A.criticos.find(c => c.modulo === s);
+  let rota = "";
+  if (s !== D.fonte) {
+    const r = D.rotas[`${D.fonte}|${s}|perda`];
+    mapa.trilhas = [{ caminho: r.caminho, cor: "#38bdf8" }];
+    rota = `<h3>Rota de energia (Dijkstra, menor perda)</h3><p class="rota">${caminhoHTML(r.caminho)}</p>
+      <p class="fraco">${r.custos.distancia} m · ${fmt(r.custos.perda)} % de perda · ${r.custos.latencia} ms</p>`;
+  } else {
+    mapa.trilhas = [];
+    rota = `<p class="fraco">Este é o ponto de distribuição: a energia da base sai daqui.</p>`;
+  }
+  $("painel").innerHTML = `
+    <button class="botao" id="voltar">← todos os módulos</button>
+    <h2 style="margin-top:12px"><span class="bolinha" style="background:${CORES[m.tipo]}"></span>${esc(m.nome)}</h2>
+    <p class="fraco">${m.tipo} · status <b style="color:${COR_STATUS[m.status]}">${m.status}</b></p>
+    <div class="numeros">
+      <div><b>${m.consumo_kw} kW</b><small>consumo</small></div>
+      ${m.geracao_kw ? `<div><b>${m.geracao_kw} kW</b><small>geração</small></div>` : ""}
+      <div><b>P${m.prioridade}</b><small>${m.prioridade === 5 ? "vital" : "prioridade"}</small></div>
+      <div><b>${m.capacidade_kwh} kWh</b><small>armazenamento</small></div>
+      <div><b>${m.comunicacao}/h</b><small>trocas de dados</small></div>
+      <div><b>${m.grau}</b><small>conexões (grau)</small></div></div>
+    ${critico ? `<div class="aviso vermelho"><b>Módulo crítico.</b> Se ele falhar, ${esc(listaNomes(critico.isolados.flat()))} fica isolado do resto da colônia.</div>` : ""}
+    <h3>Conexões</h3>
+    <table><thead><tr><th>Vizinho</th><th class="n">Dist.</th><th class="n">Perda</th><th class="n">Lat.</th></tr></thead><tbody>${vizinhos}</tbody></table>
+    ${rota}`;
+  $("voltar").addEventListener("click", () => abrir("rede"));
+}
+
+// 2) Rotas · Dijkstra ---------------------------------------------------------
+function abaRotas() {
+  let origem = D.fonte, destino = "MEDICO", criterio = "perda";
+  $("mapa-titulo").textContent = "Rotas ótimas · clique em um módulo para mudar o destino";
+  legenda(Object.keys(CRIT).map(c => `<span><i style="background:${COR_CRIT[c]}"></i>rota por ${CRIT[c].toLowerCase()}</span>`).join(""));
+  mapa.criticos = false;
+  mapa.aoClicarModulo = s => { if (s !== origem) { destino = s; montar(); } };
+  function montar() {
+    const rs = {}; Object.keys(CRIT).forEach(c => { rs[c] = D.rotas[`${origem}|${destino}|${c}`]; });
+    mapa.selecionado = destino;
+    mapa.trilhas = Object.keys(CRIT).map((c, i) => ({ caminho: rs[c].caminho, cor: COR_CRIT[c], desloc: (i - 1) * 7, opacidade: c === criterio ? 1 : 0.28 }));
+    const r = rs[criterio];
+    $("painel").innerHTML = `
+      <h2>Caminho mínimo · Dijkstra</h2>
+      <p class="fraco">Versão O(V²) do Cap 3. O critério escolhe qual peso do cabo o algoritmo minimiza.</p>
+      <div class="controles">
+        <label>De <select id="origem">${opcoesModulos(origem)}</select></label>
+        <label>para <select id="destino">${opcoesModulos(destino, origem)}</select></label>
+        <button class="botao" id="exemplo">Exemplo do enunciado</button></div>
+      <div class="criterios">${Object.keys(CRIT).map(c => `<div class="crit${c === criterio ? " sel" : ""}" data-c="${c}" style="color:${COR_CRIT[c]}">
+        <small>${CRIT[c]}</small><b>${fmt(rs[c].custo, c === "perda" ? 1 : 0)} ${UN[c]}</b><small>${rs[c].caminho.length - 1} conexões</small></div>`).join("")}</div>
+      <h3>Rota por ${CRIT[criterio].toLowerCase()}</h3>
+      <p class="rota">${caminhoHTML(r.caminho)}</p>
+      <p class="fraco">Esta rota tem ${r.custos.distancia} m, ${fmt(r.custos.perda)} % de perda e ${r.custos.latencia} ms.</p>
+      ${rs.distancia.caminho.join() !== rs.perda.caminho.join()
+        ? `<div class="aviso ambar">A rota com menos cabo (${rs.distancia.custo} m) perde ${fmt(rs.distancia.custos.perda)} % da energia; a de menor perda
+           tem ${rs.perda.custos.distancia} m e perde só ${fmt(rs.perda.custo)} %. <b>O caminho mais curto não é o que menos desperdiça.</b></div>` : ""}
+      <p class="fraco">Energia segue a rota de menor <b>perda</b>; dados seguem a de menor <b>latência</b>;
+      obras e manutenção olham a <b>distância</b>.</p>`;
+    $("origem").addEventListener("change", e => { origem = e.target.value; if (destino === origem) destino = SIGLAS.find(s => s !== origem); montar(); });
+    $("destino").addEventListener("change", e => { destino = e.target.value; montar(); });
+    $("exemplo").addEventListener("click", () => { origem = D.fonte; destino = "MEDICO"; criterio = "perda"; montar(); });
+    $("painel").querySelectorAll(".crit").forEach(el => el.addEventListener("click", () => { criterio = el.dataset.c; montar(); }));
+    desenharMapa();
+  }
+  montar();
+}
+
+// 3) Explorar · BFS/DFS -------------------------------------------------------
+function abaExplorar() {
+  let origem = "CONTROLE", tipo = "bfs";
+  $("mapa-titulo").textContent = "Exploração da rede · clique em um módulo para começar por ele";
+  legenda(`<span><i style="background:var(--ciano)"></i>ordem de visita</span>`);
+  mapa.criticos = false;
+  mapa.aoClicarModulo = s => { origem = s; montar(); };
+  function montar() {
+    if (animacao) { clearInterval(animacao); animacao = null; }
+    const E = D.exploracao[origem];
+    const ordem = tipo === "bfs" ? E.bfs_ordem : E.dfs_ordem;
+    mapa.selecionado = origem; mapa.selos = {}; mapa.trilhas = []; mapa.apagados = SIGLAS.slice();
+    let corpo;
+    if (tipo === "bfs") {
+      const camadas = {};
+      E.bfs_ordem.forEach(s => { (camadas[E.saltos[s]] = camadas[E.saltos[s]] || []).push(s); });
+      corpo = `<p>A BFS usa uma <b>fila</b>: visita primeiro os vizinhos diretos, depois os vizinhos dos vizinhos.
+        Por isso ela dá o caminho com <b>menos conexões</b> (cada conexão é um repasse de mensagem).</p>
+        <h3>Camadas a partir de ${esc(nome(origem))}</h3>
+        ${Object.keys(camadas).map(k => `<div class="camada"><span class="n">${k} salto${k === "1" ? "" : "s"}</span><span>${esc(listaNomes(camadas[k]))}</span></div>`).join("")}
+        <p class="fraco">Linhas azuis no mapa: a árvore da BFS (de onde cada módulo foi descoberto).</p>`;
+    } else {
+      corpo = `<p>A DFS é <b>recursiva</b>: segue um caminho até o fim antes de voltar. A lista de visitados
+        impede que os ciclos da rede façam a recursão girar para sempre.</p>
+        <h3>Ordem de visita</h3><p class="rota">${caminhoHTML(ordem)}</p>
+        <p>Repetindo a DFS em cada módulo ainda não visitado, o sistema conta as <b>componentes conexas</b>:
+        hoje há <b>${D.componentes.length}</b>, ou seja, todos os módulos se alcançam.</p>`;
+    }
+    $("painel").innerHTML = `
+      <h2>Explorar a rede</h2>
+      <div class="controles">
+        <label>Começar por <select id="origem">${opcoesModulos(origem)}</select></label>
+        <button class="botao${tipo === "bfs" ? " ativo" : ""}" data-t="bfs">BFS · largura</button>
+        <button class="botao${tipo === "dfs" ? " ativo" : ""}" data-t="dfs">DFS · profundidade</button>
+        <button class="botao" id="repetir">▶ repetir</button></div>
+      ${corpo}`;
+    $("origem").addEventListener("change", e => { origem = e.target.value; montar(); });
+    $("repetir").addEventListener("click", montar);
+    $("painel").querySelectorAll("[data-t]").forEach(b => b.addEventListener("click", () => { tipo = b.dataset.t; montar(); }));
+    let passo = 0;
+    const avancar = () => {
+      if (passo >= ordem.length) { clearInterval(animacao); animacao = null; return; }
+      const s = ordem[passo];
+      mapa.selos[s] = passo + 1;
+      mapa.apagados = mapa.apagados.filter(x => x !== s);
+      if (tipo === "bfs" && E.pai[s]) mapa.trilhas.push({ caminho: [E.pai[s], s], cor: "#38bdf8" });
+      passo++; desenharMapa();
+    };
+    avancar();
+    animacao = setInterval(avancar, 550);
+  }
+  montar();
+}
+
+// 4) Pontos críticos ----------------------------------------------------------
+function abaCriticos() {
+  let rede = "atual", removido = null;  // {tipo: "modulo"|"cabo", id}
+  $("mapa-titulo").textContent = "Simular falha · clique em um módulo ou cabo";
+  legenda(`<span><i style="background:var(--verde)"></i>cabo proposto (expansão)</span>`);
+  mapa.aoClicarModulo = s => { removido = { tipo: "modulo", id: s }; montar(); };
+  mapa.aoClicarCabo = id => { removido = { tipo: "cabo", id }; montar(); };
+  function montar() {
+    const A = D.analise[rede];
+    mapa.rede = rede; mapa.removidoModulo = null; mapa.removidoCabo = null; mapa.apagados = []; mapa.alertas = [];
+    let falha = `<p class="fraco">Clique em um módulo ou em um cabo no mapa para simular a falha dele. O SIGIC tira
+      o elemento da rede e roda uma <b>BFS</b>: se ela não alcança mais todos os módulos, o elemento é crítico.</p>`;
+    if (removido) {
+      let grupos, rotulo;
+      if (removido.tipo === "modulo") {
+        mapa.removidoModulo = removido.id; grupos = A.remocao_modulo[removido.id]; rotulo = nome(removido.id);
+      } else {
+        mapa.removidoCabo = removido.id; grupos = A.remocao_cabo[removido.id];
+        const [a, b] = removido.id.split("|"); rotulo = `cabo ${nome(a)}–${nome(b)}`;
+      }
+      const semFonte = removido.tipo === "modulo" && removido.id === D.fonte;
+      const isolados = semFonte ? grupos.flat() : grupos.filter(g => !g.includes(D.fonte)).flat();
+      mapa.alertas = isolados; mapa.apagados = isolados;
+      const vitais = isolados.filter(vital);
+      falha = isolados.length === 0
+        ? `<div class="aviso verde"><b>Sem ${esc(rotulo)}</b>, a rede continua inteira: a energia encontra outro caminho.</div>`
+        : `<div class="aviso vermelho"><b>Sem ${esc(rotulo)}</b>, ${semFonte ? "não há de onde distribuir energia: " : "fica isolado do Armazenamento: "}
+           ${esc(listaNomes(isolados))}.${vitais.length ? ` <b>Inclui módulo vital (${esc(listaNomes(vitais))}).</b>` : ""}</div>`;
+      falha += `<button class="botao" id="restaurar">Restaurar a rede</button>`;
+    }
+    const lista = A.criticos.length
+      ? A.criticos.map(c => `<li><b>${esc(nome(c.modulo))}</b>: isola ${esc(listaNomes(c.isolados.flat()))}</li>`).join("")
+      : "<li>Nenhum módulo crítico.</li>";
+    const pontes = A.pontes.length
+      ? A.pontes.map(([a, b]) => `<li>${esc(nome(a))} – ${esc(nome(b))}</li>`).join("") : "<li>Nenhum cabo crítico.</li>";
+    const X = D.expansao, antes = D.analise.atual, depois = D.analise.expandida;
+    $("painel").innerHTML = `
+      <h2>Conexões críticas</h2>
+      <div class="controles">
+        <button class="botao${rede === "atual" ? " ativo" : ""}" data-r="atual">Rede atual</button>
+        <button class="botao${rede === "expandida" ? " ativo" : ""}" data-r="expandida">Com a expansão (ESG)</button></div>
+      ${falha}
+      <h3>Módulos críticos</h3><ul>${lista}</ul>
+      <h3>Cabos críticos (pontes)</h3><ul>${pontes}</ul>
+      ${rede === "expandida" ? `<div class="aviso verde"><b>Expansão proposta: +${X.metros} m de cabo</b>
+        (${D.propostas.map(p => `${esc(nome(p[0]))}–${esc(nome(p[1]))}, ${p[2]} m`).join("; ")}).<br>
+        Módulos críticos: ${antes.criticos.length} → ${depois.criticos.length} · cabos críticos: ${antes.pontes.length} → ${depois.pontes.length}.
+        Em vez de aumentar a geração, pouco material novo elimina os pontos únicos de falha (ecoeficiência).</div>`
+        : `<p class="fraco">O Suporte Médico e a Comunicação têm um único cabo cada: são os pontos frágeis que o
+           SIGIC detecta. Veja a correção em "Com a expansão".</p>`}`;
+    $("painel").querySelectorAll("[data-r]").forEach(b => b.addEventListener("click", () => { rede = b.dataset.r; removido = null; montar(); }));
+    if (removido) $("restaurar").addEventListener("click", () => { removido = null; montar(); });
+    desenharMapa();
+  }
+  montar();
+}
+
+// 5) Energia ------------------------------------------------------------------
+function abaEnergia() {
+  const O = D.eficiencia.otimizado, Di = D.eficiencia.distancia, B = D.balanco;
+  $("mapa-titulo").textContent = "Fluxo de energia a partir do Armazenamento";
+  legenda(`<span><i style="background:var(--ciano)"></i>rota de menor perda</span>`);
+  mapa.criticos = false;
+  const todas = () => O.linhas.map(l => ({ caminho: D.rotas[`${D.fonte}|${l.sigla}|perda`].caminho, cor: "#38bdf8", opacidade: 0.75 }));
+  mapa.trilhas = todas();
+  const mostrar = s => { mapa.selecionado = s; mapa.trilhas = s ? [{ caminho: D.rotas[`${D.fonte}|${s}|perda`].caminho, cor: "#38bdf8" }] : todas(); desenharMapa(); };
+  mapa.aoClicarModulo = s => mostrar(s === D.fonte ? null : s);
+  const perdaDist = Object.fromEntries(Di.linhas.map(l => [l.sigla, l.perda]));
+  const linhas = O.linhas.map(l => `<tr class="clicavel" data-mod="${l.sigla}"><td>${esc(nome(l.sigla))}</td><td class="n">${l.consumo}</td>
+    <td class="n">${fmt(l.eficiencia * 100, 2)} %</td><td class="n">${fmt(l.perda, 3)}</td><td class="n">${fmt(perdaDist[l.sigla], 3)}</td></tr>`).join("");
+  const economia = Di.perda_kw - O.perda_kw;
+  $("painel").innerHTML = `
+    <h2>Eficiência da distribuição</h2>
+    <p>Para entregar o consumo de um módulo, o Armazenamento envia <span class="mono">consumo ÷ eficiência da rota</span>.
+    A eficiência multiplica o que sobra em cada cabo: <span class="mono">(1 − p₁)(1 − p₂)…</span></p>
+    <div class="numeros">
+      <div><b>${fmt(O.perda_kw, 2)} kW</b><small>perda pela rota de menor perda</small></div>
+      <div><b>${fmt(Di.perda_kw, 3)} kW</b><small>perda pela rota de menor cabo</small></div>
+      <div><b>${fmt(economia * 24, 2)} kWh</b><small>economia por dia</small></div>
+      <div><b>${fmt(O.eficiencia_global * 100, 2)} %</b><small>eficiência global</small></div></div>
+    <table><thead><tr><th>Módulo</th><th class="n">kW</th><th class="n">Eficiência</th><th class="n">Perda kW</th><th class="n">Menor cabo</th></tr></thead>
+    <tbody>${linhas}</tbody></table>
+    <p class="fraco">Clique em uma linha (ou módulo) para ver a rota; clique no Armazenamento para ver todas.</p>
+    <h3>Balanço de energia</h3>
+    <div class="numeros">
+      <div><b>${fmt(B.geracao_kw)} kW</b><small>geração</small></div>
+      <div><b>${fmt(B.demanda_kw)} kW</b><small>demanda (consumo + perdas)</small></div>
+      <div><b>${fmt(B.saldo_kw)} kW</b><small>saldo</small></div>
+      <div><b>${fmt(B.autonomia_h)} h</b><small>bateria de ${D.bateria_kwh} kWh cobre</small></div></div>
+    <p class="fraco">O déficit é coberto pela bateria do Armazenamento. Em tempestade de poeira, a geração cai: veja Simulações.</p>`;
+  $("painel").querySelectorAll("tr[data-mod]").forEach(tr => tr.addEventListener("click", () => mostrar(tr.dataset.mod)));
+}
+
+// 6) Simulações ---------------------------------------------------------------
+function abaSimular() {
+  let modo = "tempestade", modulo = "HABITACAO", pct = 30, horas = 24;
+  mapa.criticos = false;
+  mapa.aoClicarModulo = s => { modo = "manutencao"; modulo = s; montar(); };
+  function montar() {
+    mapa.apagados = []; mapa.alertas = []; mapa.trilhas = []; mapa.removidoModulo = null; mapa.selecionado = null;
+    let corpo;
+    if (modo === "manutencao") {
+      $("mapa-titulo").textContent = "Manutenção · clique em um módulo";
+      legenda(`<span><i style="background:var(--ambar)"></i>rota desviada</span>`);
+      const R = D.manutencao[modulo];
+      mapa.removidoModulo = modulo; mapa.alertas = R.sem_energia;
+      mapa.trilhas = R.rotas_alteradas.map(r => ({ caminho: r[2], cor: "#fbbf24" }));
+      const vitais = R.sem_energia.filter(vital);
+      corpo = `<div class="controles"><label>Módulo em manutenção <select id="modulo">${opcoesModulos(modulo)}</select></label></div>
+        ${R.sem_energia.length ? `<div class="aviso vermelho"><b>Ficam sem energia:</b> ${esc(listaNomes(R.sem_energia))}.</div>`
+          : `<div class="aviso verde">Nenhum módulo fica sem energia: a rede tem caminho alternativo.</div>`}
+        ${vitais.length ? `<div class="aviso vermelho"><b>Bloqueio de governança:</b> ${esc(listaNomes(vitais))} é vital. Antes desta manutenção,
+          instalar cabo provisório (regra: nenhuma manutenção deixa módulo vital sem energia).</div>` : ""}
+        ${R.rotas_alteradas.map(r => `<p><b>Rota desviada para ${esc(nome(r[0]))}</b><br><span class="rota fraco">antes: ${caminhoHTML(r[1])}</span><br>
+          <span class="rota">depois: ${caminhoHTML(r[2])}</span></p>`).join("")}
+        <div class="numeros"><div><b>${fmt(R.perda_antes_kw, 3)} kW</b><small>perda antes</small></div>
+          <div><b>${fmt(R.perda_depois_kw, 3)} kW</b><small>perda durante a manutenção</small></div></div>`;
+    } else {
+      $("mapa-titulo").textContent = "Tempestade de poeira · módulos desligados ficam apagados";
+      legenda();
+      const T = D.tempestade[`${pct}|${horas}`];
+      mapa.apagados = T.desligados;
+      const sa = T.sem_acao, fi = T.final;
+      corpo = `<p>A poeira reduz a geração solar. O SIGIC monta um <b>plano de racionamento</b> com regras explicáveis:</p>
+        <ol class="fraco"><li>módulo vital (P5) nunca é desligado pelo sistema;</li><li>desliga primeiro a menor prioridade; empate → o que consome mais;</li>
+        <li>para assim que a bateria cobre o período;</li><li>se só restarem vitais, ALERTA CRÍTICO para decisão humana.</li></ol>
+        <div class="controles"><label>Geração <input type="range" id="pct" min="0" max="100" step="10" value="${pct}"> <b class="mono">${pct} %</b></label>
+          <label>por <select id="horas">${D.duracoes.map(h => `<option${h === horas ? " selected" : ""}>${h}</option>`).join("")}</select> h</label></div>
+        <div class="numeros"><div><b>${fmt(sa.geracao_kw)} kW</b><small>geração</small></div>
+          <div><b>${fmt(sa.autonomia_h)}${sa.autonomia_h === null ? "" : " h"}</b><small>autonomia sem ação</small></div>
+          <div><b>${fmt(fi.autonomia_h)}${fi.autonomia_h === null ? "" : " h"}</b><small>autonomia com o plano</small></div></div>
+        ${T.desligados.length ? "" : `<div class="aviso verde">Nenhum desligamento necessário: a bateria cobre o período.</div>`}
+        ${T.decisoes.length ? `<h3>Decisões (log de governança)</h3>` + T.decisoes.map(([d, r]) => `<p>→ <b>${esc(d)}</b><br><span class="fraco">${esc(r)}</span></p>`).join("") : ""}
+        ${T.critico ? `<div class="aviso vermelho"><b>Situação crítica:</b> só restam módulos vitais e a bateria não cobre ${horas} h.
+          Decisão humana necessária (reduzir consumo dentro dos módulos vitais ou acionar reserva de emergência).</div>` : ""}
+        <p class="fraco">No terminal (opção 9), o plano só é aplicado com a confirmação do operador: humano no controle.</p>`;
+    }
+    $("painel").innerHTML = `<h2>Simulações operacionais</h2>
+      <div class="controles"><button class="botao${modo === "tempestade" ? " ativo" : ""}" data-m="tempestade">Tempestade de poeira</button>
+        <button class="botao${modo === "manutencao" ? " ativo" : ""}" data-m="manutencao">Manutenção de módulo</button></div>${corpo}`;
+    $("painel").querySelectorAll("[data-m]").forEach(b => b.addEventListener("click", () => { modo = b.dataset.m; montar(); }));
+    if (modo === "manutencao") $("modulo").addEventListener("change", e => { modulo = e.target.value; montar(); });
+    else {
+      $("pct").addEventListener("input", e => { e.target.nextElementSibling.textContent = e.target.value + " %"; });
+      $("pct").addEventListener("change", e => { pct = Number(e.target.value); montar(); $("pct").focus(); });
+      $("horas").addEventListener("change", e => { horas = Number(e.target.value); montar(); });
+    }
+    desenharMapa();
+  }
+  montar();
+}
+
+// 7) Modelo matemático --------------------------------------------------------
+function abaModelo() {
+  let destino = "HABITACAO", rede = "atual";
+  $("mapa-titulo").textContent = "Divisão da energia entre duas rotas independentes";
+  legenda(`<span><i style="background:var(--ciano)"></i>rota 1 (menor perda)</span><span><i style="background:var(--ambar)"></i>rota 2 (sem cabo em comum)</span>`);
+  mapa.criticos = false;
+  mapa.aoClicarModulo = s => { if (s !== D.fonte) { destino = s; montar(); } };
+  function montar() {
+    if (animacao) { clearInterval(animacao); animacao = null; }
+    const M = D.modelo[rede][destino];
+    mapa.rede = rede; mapa.selecionado = destino;
+    mapa.trilhas = M.possivel ? [{ caminho: M.rota1, cor: "#38bdf8", desloc: -5 }, { caminho: M.rota2, cor: "#fbbf24", desloc: 5 }]
+      : [{ caminho: M.rota1, cor: "#38bdf8" }];
+    mapa.alertas = M.possivel ? [] : [destino];
+    const topo = `<h2>Modelo: perda de energia nos cabos</h2>
+      <div class="formula">P<sub>perda</sub> = R·I² e I = P/V ⟹ P<sub>perda</sub> = k·P²<br>
+      L(x) = k₁·(x·P)² + k₂·((1 − x)·P)², 0 ≤ x ≤ 1<br>
+      L'(x) = 0 ⟹ x* = k₂ / (k₁ + k₂) · L''(x) = 2P²(k₁ + k₂) &gt; 0 ⟹ mínimo</div>
+      <p class="fraco">x = fração da potência enviada pela rota 1; o resto vai pela rota 2. k = coeficiente de perda da rota (1/kW).</p>
+      <div class="controles"><label>Destino <select id="destino">${opcoesModulos(destino, D.fonte)}</select></label>
+        <button class="botao${rede === "atual" ? " ativo" : ""}" data-r="atual">Rede atual</button>
+        <button class="botao${rede === "expandida" ? " ativo" : ""}" data-r="expandida">Com a expansão</button>
+        ${M.possivel ? `<button class="botao" id="descer">▶ gradiente descendente</button>` : ""}</div>`;
+    if (!M.possivel) {
+      $("painel").innerHTML = topo + `<div class="aviso vermelho">Não existe segunda rota independente até ${esc(nome(destino))}:
+        ele depende de um único caminho (${caminhoHTML(M.rota1)}). Não há divisão possível, e a matemática aponta o mesmo
+        ponto frágil que a BFS. Veja "Com a expansão".</div>`;
+    } else {
+      $("painel").innerHTML = topo + `
+        <svg id="grafico" viewBox="0 0 520 260"></svg>
+        <div class="numeros">
+          <div><b>${fmt(M.potencia_kw, 0)} kW</b><small>potência P</small></div>
+          <div><b>${fmt(M.x_analitico * 100)} %</b><small>x* pela fórmula (rota 1)</small></div>
+          <div><b id="xg">${fmt(M.x_gradiente * 100)} %</b><small>x pelo gradiente (η = ${fmt(D.taxa)})</small></div>
+          <div><b id="it">${M.iteracoes.length - 1}</b><small>iterações</small></div>
+          <div><b>${fmt(M.perda_so_rota1_kw, 3)} kW</b><small>tudo pela rota 1</small></div>
+          <div><b>${fmt(M.perda_otima_kw, 3)} kW</b><small>divisão ótima</small></div>
+          <div><b style="color:var(--verde)">−${fmt(M.economia_percentual)} %</b><small>perda</small></div>
+          <div><b>${fmt(M.segunda_derivada, 2)}</b><small>L'' (&gt; 0: mínimo)</small></div></div>
+        <p class="rota"><span style="color:var(--ciano)">rota 1 (k₁ = ${M.k1.toFixed(6)}):</span> ${caminhoHTML(M.rota1)}<br>
+          <span style="color:var(--ambar)">rota 2 (k₂ = ${M.k2.toFixed(6)}):</span> ${caminhoHTML(M.rota2)}</p>
+        <h3>Leitura</h3>
+        <p>L(x) é uma parábola com concavidade para cima: um único mínimo. <b>x* não depende de P</b> (só da qualidade relativa
+        dos cabos), mas a perda mínima cresce com P²: a perda marginal aqui é ${fmt(M.perda_marginal, 4)} kW por kW a mais.
+        Por isso a expansão da colônia precisa de <b>novas rotas</b>, não só de mais geração (smart grid, Cap 7).</p>`;
+      grafico(M, M.iteracoes.length - 1);
+      $("descer").addEventListener("click", () => {
+        if (animacao) clearInterval(animacao);
+        let t = 0;
+        animacao = setInterval(() => {
+          grafico(M, t); $("xg").textContent = fmt(M.iteracoes[t][1] * 100) + " %"; $("it").textContent = t;
+          if (++t >= M.iteracoes.length) { clearInterval(animacao); animacao = null; }
+        }, 70);
+      });
+    }
+    $("destino").addEventListener("change", e => { destino = e.target.value; montar(); });
+    $("painel").querySelectorAll("[data-r]").forEach(b => b.addEventListener("click", () => { rede = b.dataset.r; montar(); }));
+    desenharMapa();
+  }
+  montar();
+}
+function grafico(M, ate) {
+  const W = 520, H = 260, e = 48, d = 14, t = 16, b = 36;
+  const maxY = Math.max(...M.curva.map(p => p[1])) * 1.08;
+  const X = x => e + x * (W - e - d), Y = y => H - b - y / maxY * (H - b - t);
+  const linha = M.curva.map((p, i) => `${i ? "L" : "M"}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(" ");
+  let h = `<rect x="${e}" y="${t}" width="${W - e - d}" height="${H - b - t}" fill="rgba(255,255,255,0.02)" stroke="rgba(120,150,200,0.18)"/>`;
+  for (let i = 0; i <= 4; i++) {
+    const v = maxY * i / 4;
+    h += `<text x="${e - 6}" y="${Y(v) + 4}" text-anchor="end" fill="#8b9ab3" font-size="10" font-family="monospace">${fmt(v, 2)}</text>`;
+    h += `<text x="${X(i / 4)}" y="${H - b + 16}" text-anchor="middle" fill="#8b9ab3" font-size="10" font-family="monospace">${i * 25}%</text>`;
+  }
+  h += `<text x="${(W + e) / 2}" y="${H - 4}" text-anchor="middle" fill="#8b9ab3" font-size="11">x = fração pela rota 1</text>`;
+  h += `<text x="12" y="${(H - b + t) / 2}" fill="#8b9ab3" font-size="11" transform="rotate(-90 12 ${(H - b + t) / 2})" text-anchor="middle">L(x) kW</text>`;
+  h += `<path d="${linha}" fill="none" stroke="#f97316" stroke-width="2.5"/>`;
+  const xs = X(M.x_analitico);
+  h += `<line x1="${xs}" y1="${t}" x2="${xs}" y2="${H - b}" stroke="#34d399" stroke-dasharray="4 4"/>`;
+  h += `<text x="${xs + 6}" y="${t + 14}" fill="#34d399" font-size="11">x* = ${fmt(M.x_analitico * 100)} %</text>`;
+  for (let i = 0; i <= ate; i++) {
+    const [, x, y] = M.iteracoes[i];
+    h += `<circle cx="${X(x)}" cy="${Y(y)}" r="${i === ate ? 5.5 : 3}" fill="#38bdf8" opacity="${i === ate ? 1 : 0.45}"/>`;
+  }
+  $("grafico").innerHTML = h;
+}
+
+// ---------- início ----------
+kpis();
+abrir(ABAS.some(a => a[0] === location.hash.slice(1)) ? location.hash.slice(1) : "rede");
+</script>
+</body>
+</html>

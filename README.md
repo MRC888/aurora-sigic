@@ -33,6 +33,11 @@ python3 codigo_fonte.py
 | 12 | Ver e salvar o log de decisões |
 | 13 | Simular a expansão com cabos redundantes (ESG): pontos críticos de 2 para 0 com 260 m de cabo |
 
+## Painel interativo (bônus)
+Além do menu, o SIGIC tem um painel visual da colônia: abra `arquivos_auxiliares/painel_sigic.html` no navegador (dois cliques; funciona sem internet e sem instalar nada). São 7 abas: rede e módulos, rotas (Dijkstra), exploração (BFS/DFS animadas), pontos críticos (clique em um módulo ou cabo para simular a falha), energia, simulações (tempestade e manutenção) e o modelo matemático com o gradiente descendente animado.
+
+Todos os números do painel são calculados pelo próprio `codigo_fonte.py`: o `gerar_painel.py` roda os algoritmos em Python e grava os resultados no HTML. O JavaScript só desenha. Para refazer o painel depois de mudar algum dado: `python3 arquivos_auxiliares/gerar_painel.py`.
+
 ## Exemplo (opção 4)
 ```
   Por DISTANCIA (m): Armazenamento de Energia -> Centro de Controle -> Habitação -> Suporte Médico
@@ -55,6 +60,8 @@ A rota com menos cabo não é a que desperdiça menos energia. A saída completa
 | `arquivos_auxiliares/gerar_documentacao.py` | Gera a documentação a partir dos dados do código |
 | `docs/EXPLICACAO_DO_TRABALHO.md` | Enunciado explicado, algoritmo e texto humanizado |
 | `docs/ROTEIRO_VIDEO.md` | Sugestão de roteiro para o vídeo de 5 minutos |
+| `arquivos_auxiliares/painel_sigic.html` | Painel interativo (bônus), gerado a partir do código |
+| `arquivos_auxiliares/gerar_painel.py` | Gera o painel; o visual fica em `painel_base.html` |
 | `arquivos_auxiliares/montar_entrega.py` | Confere os arquivos e os testes e monta o .zip da entrega |
 | `ROADMAP.md` | Plano, decisões e matriz requisito → evidência |
 
