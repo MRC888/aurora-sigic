@@ -1,9 +1,9 @@
-/* Inicialização: indicadores do topo, navegação entre as abas e aba inicial (#aba na URL). */
+/* Inicialização: indicadores do topo, navegação entre as abas e aba inicial (#aba na URL; padrão: comando). */
 (function () {
   "use strict";
   const { D, MOD, $, fmt } = SIGIC;
   const mapa = SIGIC.mapa;
-  const ORDEM = ["rede", "rotas", "explorar", "criticos", "energia", "simular", "modelo"];
+  const ORDEM = ["comando", "rede", "rotas", "explorar", "criticos", "energia", "simular", "modelo"];
 
   function indicadores() {
     const consumo = D.modulos.reduce((soma, m) => soma + m.consumo_kw, 0);
@@ -24,9 +24,15 @@
 
   function abrirAba(id) {
     document.querySelectorAll("#abas button").forEach(b => b.classList.toggle("ativa", b.dataset.aba === id));
+    const aba = SIGIC.abas[id];
+    SIGIC.globo.parar();
     mapa.reiniciar();
+    // Tela cheia (Centro de Comando) troca o par mapa + painel por uma grade própria.
+    $("principal").hidden = !!aba.telaCheia;
+    $("comando").hidden = !aba.telaCheia;
+    if (aba.telaCheia) { $("comando").innerHTML = ""; aba.abrir(); return; }
     mapa.legenda();
-    SIGIC.abas[id].abrir();
+    aba.abrir();
     mapa.desenhar();
   }
 
@@ -39,5 +45,5 @@
   SIGIC.abrirAba = abrirAba;
   indicadores();
   const pedida = location.hash.slice(1);
-  abrirAba(ORDEM.includes(pedida) ? pedida : "rede");
+  abrirAba(ORDEM.includes(pedida) ? pedida : "comando");
 })();

@@ -8,7 +8,7 @@ Arquivos de apoio do SIGIC (item 2.3 do enunciado). O sistema em si é o `codigo
 | `log_decisoes.txt` | Criado pelo menu (opção 12) quando o operador salva o log; não entra no .zip |
 | `painel/` | Painel interativo (bônus). Abra `painel/index.html` no navegador |
 | `painel/css/painel.css` | Visual do painel (tema de Marte; cores em variáveis no `:root`) |
-| `painel/js/` | `util.js` (constantes), `mapa.js` (desenho do grafo), `abas/` (uma aba por arquivo), `app.js` (início) |
+| `painel/js/` | `util.js` (constantes), `mapa.js` (desenho do grafo), `globo.js` (Marte em canvas, ilustração), `graficos.js` (mini-gráficos SVG), `abas/` (uma aba por arquivo; `comando.js` é a tela inicial), `app.js` (início) |
 | `painel/js/dados.js` | **Gerado** por `scripts/gerar_painel.py`: resultados calculados em Python. Não editar |
 | `pdf/` | HTML de origem dos dois PDFs (gerados) e o estilo de cada um em `pdf/css/` |
 | `scripts/comum.py` | Caminhos do projeto e impressão de PDF pelo Chrome, usados pelos outros scripts |

@@ -34,7 +34,7 @@ python3 codigo_fonte.py
 | 13 | Simular a expansão com cabos redundantes (ESG): pontos críticos de 2 para 0 com 260 m de cabo |
 
 ## Painel interativo (bônus)
-Além do menu, o SIGIC tem um painel visual da colônia: abra `arquivos_auxiliares/painel/index.html` no navegador (dois cliques; funciona sem internet e sem instalar nada). São 7 abas: rede e módulos, rotas (Dijkstra), exploração (BFS/DFS animadas), pontos críticos (clique em um módulo ou cabo para simular a falha), energia, simulações (tempestade e manutenção) e o modelo matemático com o gradiente descendente animado.
+Além do menu, o SIGIC tem um painel visual da colônia: abra `arquivos_auxiliares/painel/index.html` no navegador (dois cliques; funciona sem internet e sem instalar nada). Ele abre no **Centro de Comando**: um globo de Marte (ilustração) com a colônia marcada e painéis de energia, bateria, módulos, pontos críticos, modelo, matriz de adjacência, rota do enunciado e log de governança; cada painel leva à aba com os detalhes. As outras 7 abas: rede e módulos, rotas (Dijkstra), exploração (BFS/DFS animadas), pontos críticos (clique em um módulo ou cabo para simular a falha), energia, simulações (tempestade e manutenção) e o modelo matemático com o gradiente descendente animado.
 
 Todos os números do painel são calculados pelo próprio `codigo_fonte.py`: o `gerar_painel.py` roda os algoritmos em Python e grava os resultados em `painel/js/dados.js`. O HTML, o CSS e o JavaScript só desenham.
 
