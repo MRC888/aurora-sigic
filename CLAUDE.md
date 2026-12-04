@@ -17,10 +17,10 @@ Antes de trabalhar aqui, leia:
 - Mac: `python3` do sistema. Windows: `python`. Não há venv, porque não há dependências.
 
 ## Prazo
-Sexta-feira, 04/12/2026 (confirmar com Marcelo).
+Sexta-feira, 04/12/2026. Entrega montada em 04/12.
 
 ## Próximas tarefas
-- M8: **a Alice grava o vídeo** (o roteiro em `docs/ROTEIRO_VIDEO.md` é só sugestão). Com o link: criar `link_video.txt` e rodar `python3 arquivos_auxiliares/scripts/montar_entrega.py` (confere tudo e grava o .zip na pasta que contém o repositório).
+- M8 feito (04/12): `.zip` em `CC FIAP/Fase 4/` e em Downloads. **Atenção:** o `documentacao_complementar.pdf` da raiz é a versão final diagramada pela equipe (14 págs.); `gerar_documentacao.py`/`gerar_tudo.py` sobrescrevem esse arquivo com a versão de 10 págs. Não rode sem guardar a final.
 - Ao mudar qualquer dado: `python3 -m unittest discover testes` e `python3 arquivos_auxiliares/scripts/gerar_tudo.py` (exemplos, PDFs e painel).
 - Estrutura: só o `codigo_fonte.py` fica na raiz como `.py`; testes em `testes/`; apoio em `arquivos_auxiliares/` (`scripts/`, `estilos_pdf/`, `painel/`). Mapa em `arquivos_auxiliares/README.md`.
 - Painel interativo (bônus): `arquivos_auxiliares/painel/index.html`, com `css/` e `js/` separados. `js/dados.js` é GERADO pelo `gerar_painel.py`: nunca editar à mão.
